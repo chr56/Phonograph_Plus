@@ -74,7 +74,7 @@ android {
             isShrinkResources = true
 
             // git revision tracker
-            manifestPlaceholders["GIT_COMMIT_HASH"] = getGitHash(false) ?: "n/a"
+            manifestPlaceholders["GIT_COMMIT_HASH"] = providers.getGitHash(false) ?: "n/a"
             vcsInfo.include = false // we have our means
         }
         create("intermediateRelease") {            // Variants for key rotation
@@ -133,7 +133,7 @@ android {
 
             minSdk = 24
 
-            manifestPlaceholders["GIT_COMMIT_HASH"] = getGitHash(false) ?: "n/a"
+            manifestPlaceholders["GIT_COMMIT_HASH"] = providers.getGitHash(false) ?: "n/a"
         }
 
         create("modern") {
