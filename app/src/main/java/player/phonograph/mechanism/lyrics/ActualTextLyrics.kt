@@ -25,7 +25,7 @@ data class ActualTextLyrics(
     companion object {
         private const val TAG = "TextLyrics"
         fun from(raw: String, source: LyricsSource = LyricsSource.Unknown): ActualTextLyrics {
-            val result = raw.split(Pattern.compile("(\r?\n)|(\\\\[nNrR])"))
+            val result = raw.split(Pattern.compile("(\r\n|[\r\n])|(\\\\[nNrR])"))
             return ActualTextLyrics(result.toMutableList(), source)
         }
     }

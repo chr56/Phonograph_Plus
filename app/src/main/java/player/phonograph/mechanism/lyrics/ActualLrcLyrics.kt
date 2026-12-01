@@ -130,7 +130,7 @@ data class ActualLrcLyrics(
 
         fun from(raw: String, source: LyricsSource = LyricsSource.Unknown): ActualLrcLyrics { // raw data:
             //
-            val rawLines: List<String> = raw.split(Pattern.compile("\r?\n"))
+            val rawLines = raw.lineSequence()
             var offset: Long = 0
             var totalTime: Long = -1
             var title: String = AbsLyrics.DEFAULT_TITLE
