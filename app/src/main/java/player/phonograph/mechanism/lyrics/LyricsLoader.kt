@@ -27,7 +27,7 @@ object LyricsLoader {
         val sequence = raw.lineSequence()
         val iterator = sequence.iterator()
 
-        @Suppress("RegExpRedundantEscape") val regex = Regex("""(?:\[\d+:\d{2}(?:\.\d+)?\])+\s*.*""")
+        @Suppress("RegExpRedundantEscape") val regex = Regex("""(?:\[\d+:\d+(?:\.\d+)?\])+\s*.*""")
 
         var score = 0
         var confidence = 1

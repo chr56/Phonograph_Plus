@@ -181,7 +181,7 @@ data class ActualLrcLyrics(
         }
 
         private val LRC_LINE_PATTERN = Pattern.compile("((?:\\[.*?\\])+)(.*)")
-        private val LRC_TIME_PATTERN = Pattern.compile("\\[(\\d+):(\\d{2}(?:\\.\\d+)?)\\]")
+        private val LRC_TIME_PATTERN = Pattern.compile("\\[(\\d+):(\\d+(?:\\.\\d+)?)\\]")
         private val LRC_ATTRIBUTE_PATTERN = Pattern.compile("\\[(\\D+):(.+)\\]")
         private const val LRC_SECONDS_TO_MS_MULTIPLIER = 1000f
         private const val LRC_MINUTES_TO_MS_MULTIPLIER = 60000
