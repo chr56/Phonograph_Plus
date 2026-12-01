@@ -14,8 +14,6 @@ import player.phonograph.model.lyrics.LyricsSource
 import android.content.ContentResolver
 import android.net.Uri
 import android.util.Log
-import kotlin.math.max
-import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -26,16 +24,20 @@ object LyricsLoader {
      * Parse raw lyrics content into AbsLyrics
      */
     fun parse(raw: String, lyricsSource: LyricsSource = LyricsSource.Unknown): AbsLyrics {
-        val rawLength = raw.length
-        val sampleLineCount = max(rawLength / 100, 10)
-        val sampleLength = max(min(rawLength / 8, 480), 60)
+        val sequence = raw.lineSequence()
+        val iterator = sequence.iterator()
 
-        val lines = raw.take(sampleLength).splitToSequence("\r\n", "\n", "\r", limit = sampleLineCount)
-        @Suppress("RegExpRedundantEscape") val regex = Regex("""(\[.+\])+\s*.*""")
+        @Suppress("RegExpRedundantEscape") val regex = Regex("""(?:\[\d+:\d{2}(?:\.\d+)?\])+\s*.*""")
 
         var score = 0
-        for (line in lines) score += if (regex.matches(line)) 1 else -1
-
+        var confidence = 1
+        while (confidence < 10 && iterator.hasNext()) {
+            val line = iterator.next()
+            if (line.isNotBlank()) {
+                confidence++
+                if (regex.matches(line)) score++ else score--
+            }
+        }
         return if (score > 1) ActualLrcLyrics.from(raw, lyricsSource) else ActualTextLyrics.from(raw, lyricsSource)
     }
 
