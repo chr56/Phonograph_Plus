@@ -4,12 +4,9 @@
 
 package player.phonograph.model.lyrics
 
-import androidx.annotation.IntDef
 import android.os.Parcelable
 
 sealed interface AbsLyrics : Parcelable {
-    @LyricsType
-    val type: Int
 
     val title: String
     val source: LyricsSource
@@ -24,13 +21,9 @@ sealed interface AbsLyrics : Parcelable {
     }
 }
 
-interface TextLyrics : AbsLyrics {
-    override val type: Int get() = LyricsType.TXT
-}
+interface TextLyrics : AbsLyrics
 
 interface LrcLyrics : AbsLyrics {
-
-    override val type: Int get() = LyricsType.LRC
 
     /**
      * total duration in millisecond
@@ -56,12 +49,4 @@ interface LrcLyrics : AbsLyrics {
      */
     fun getLineNumber(timestamp: Int): Int
 
-}
-
-@IntDef(LyricsType.TXT, LyricsType.LRC)
-annotation class LyricsType {
-    companion object {
-        const val LRC: Int = 2
-        const val TXT: Int = 1
-    }
 }
