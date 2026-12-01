@@ -109,6 +109,25 @@ data class ActualLrcLyrics(
 
     companion object {
         private const val TAG = "LrcLyrics"
+
+        fun probe(raw: String): Int {
+            val sequence = raw.lineSequence()
+            val iterator = sequence.iterator()
+
+            val regex = Regex(LRC_PROBE)
+
+            var score = 0
+            var confidence = 1
+            while (confidence < 10 && iterator.hasNext()) {
+                val line = iterator.next()
+                if (line.isNotBlank()) {
+                    confidence++
+                    if (regex.matches(line)) score++ else score--
+                }
+            }
+            return score
+        }
+
         fun from(raw: String, source: LyricsSource = LyricsSource.Unknown): ActualLrcLyrics { // raw data:
             //
             val rawLines: List<String> = raw.split(Pattern.compile("\r?\n"))
@@ -183,6 +202,7 @@ data class ActualLrcLyrics(
         private val LRC_LINE_PATTERN = Pattern.compile("((?:\\[.*?\\])+)(.*)")
         private val LRC_TIME_PATTERN = Pattern.compile("\\[(\\d+):(\\d+(?:\\.\\d+)?)\\]")
         private val LRC_ATTRIBUTE_PATTERN = Pattern.compile("\\[(\\D+):(.+)\\]")
+        private const val LRC_PROBE = """(?:\[\d+:\d+(?:\.\d+)?\])+\s*.*"""
         private const val LRC_SECONDS_TO_MS_MULTIPLIER = 1000f
         private const val LRC_MINUTES_TO_MS_MULTIPLIER = 60000
         private const val TIME_OFFSET_MS = 400

@@ -10,6 +10,7 @@ import player.phonograph.model.Song
 import player.phonograph.model.lyrics.AbsLyrics
 import player.phonograph.model.lyrics.LYRICS_ALIGN_CENTER
 import player.phonograph.model.lyrics.LyricsInfo
+import player.phonograph.model.lyrics.LyricsSource
 import player.phonograph.settings.Keys
 import player.phonograph.settings.Settings
 import androidx.lifecycle.ViewModel
@@ -91,7 +92,11 @@ class LyricsViewModel : ViewModel() {
      * append a new lyrics from [uri] to current
      */
     suspend fun appendLyricsFrom(context: Context, uri: Uri) {
-        val lyrics = LyricsLoader.parse(context.contentResolver, uri)
+        val lyrics = context.contentResolver.openInputStream(uri)?.use { inputStream ->
+            inputStream.reader().use {
+                LyricsLoader.parse(it.readText(), LyricsSource.ManuallyLoaded)
+            }
+        }
         if (lyrics != null) append(lyrics)
     }
 

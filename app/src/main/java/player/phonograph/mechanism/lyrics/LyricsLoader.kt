@@ -11,8 +11,6 @@ import player.phonograph.model.lyrics.AbsLyrics
 import player.phonograph.model.lyrics.LrcLyrics
 import player.phonograph.model.lyrics.LyricsInfo
 import player.phonograph.model.lyrics.LyricsSource
-import android.content.ContentResolver
-import android.net.Uri
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -23,33 +21,11 @@ object LyricsLoader {
     /**
      * Parse raw lyrics content into AbsLyrics
      */
-    fun parse(raw: String, lyricsSource: LyricsSource = LyricsSource.Unknown): AbsLyrics {
-        val sequence = raw.lineSequence()
-        val iterator = sequence.iterator()
-
-        @Suppress("RegExpRedundantEscape") val regex = Regex("""(?:\[\d+:\d+(?:\.\d+)?\])+\s*.*""")
-
-        var score = 0
-        var confidence = 1
-        while (confidence < 10 && iterator.hasNext()) {
-            val line = iterator.next()
-            if (line.isNotBlank()) {
-                confidence++
-                if (regex.matches(line)) score++ else score--
-            }
-        }
-        return if (score > 1) ActualLrcLyrics.from(raw, lyricsSource) else ActualTextLyrics.from(raw, lyricsSource)
-    }
-
-
-    /**
-     * Parse lyrics from [uri]
-     */
-    fun parse(contentResolver: ContentResolver, uri: Uri): AbsLyrics? =
-        contentResolver.openInputStream(uri)?.use { inputStream ->
-            inputStream.reader().use {
-                parse(it.readText(), LyricsSource.ManuallyLoaded)
-            }
+    fun parse(raw: String, lyricsSource: LyricsSource): AbsLyrics =
+        if (ActualLrcLyrics.probe(raw) > 0) {
+            ActualLrcLyrics.from(raw, lyricsSource)
+        } else {
+            ActualTextLyrics.from(raw, lyricsSource)
         }
 
     /**
@@ -59,17 +35,16 @@ object LyricsLoader {
         // embedded
         val embedded = withContext(Dispatchers.IO) {
             val errors = mutableListOf<Throwable>()
-            var lyrics = JAudioTaggerExtractor.extractLyrics(songFile.absolutePath) { errors.add(it) }
-            if (errors.isNotEmpty()) {
-                lyrics = "Failed to extract lyrics from ${songFile.path}:"
-                for (error in errors) {
-                    val message = "\n${error.javaClass.simpleName}: ${error.message}"
-                    Log.i(TAG, message)
-                    Log.v(TAG, Log.getStackTraceString(error))
-                    lyrics += message
-                }
+            val lyrics = JAudioTaggerExtractor.extractLyrics(songFile.absolutePath) { errors.add(it) }
+            val errorMessages = collectErrorMessages(songFile.path, errors)
+            if (lyrics != null) {
+                parse(lyrics, LyricsSource.Embedded)
+            } else if (errorMessages != null) {
+                // todo: avoid reporting error message by pretending lyrics
+                ActualTextLyrics.from(errorMessages, LyricsSource.Embedded)
+            } else {
+                null
             }
-            if (lyrics != null) parse(lyrics, LyricsSource.Embedded) else null
         }
 
         // external
@@ -98,6 +73,20 @@ object LyricsLoader {
         return LyricsInfo(all, activated)
     }
 
+    private fun collectErrorMessages(path: String, errors: List<Throwable>): String? {
+        if (errors.isNotEmpty()) {
+            var result = "Failed to extract lyrics from ${path}:"
+            for (error in errors) {
+                val message = "\n${error.javaClass.simpleName}: ${error.message}"
+                Log.i(TAG, message)
+                Log.v(TAG, Log.getStackTraceString(error))
+                result += message
+            }
+            return result
+        }
+        return null
+    }
+
     private fun <T> trySearch(block: () -> List<T>): List<T> =
         try {
             block()
@@ -105,7 +94,7 @@ object LyricsLoader {
             debug {
                 Log.e(TAG, "Failed to fetch lyrics", e)
             }
-            emptyList<T>()
+            emptyList()
         }
 
     /**
