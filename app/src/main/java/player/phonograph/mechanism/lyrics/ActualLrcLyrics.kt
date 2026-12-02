@@ -15,7 +15,6 @@ import androidx.core.util.size
 import androidx.core.util.valueIterator
 import android.util.SparseArray
 import kotlinx.parcelize.Parcelize
-import java.util.Locale
 import java.util.regex.Pattern
 
 @Parcelize
@@ -41,68 +40,35 @@ data class ActualLrcLyrics(
 
     override fun getLine(timestamp: Int): Pair<String, Long> {
         val index = getLineNumber(timestamp)
-        if (index in 0..lyrics.size()) {
-            val currentLine = lyrics.valueAt(index)
-                .replace(Regex("""\\[nNrR]"""), "\n")
-            val length: Long =
-                if (index + 1 != lyrics.size()) {
-                    // not last line
-                    lyrics.keyAt(index + 1).toLong() - lyrics.keyAt(index)
-                } else {
-                    // last line
-                    totalMillisecond - lyrics.keyAt(index)
-                }
-            return Pair(
-                currentLine, if (length in 1..totalMillisecond) length else -1
-            )
-        }
-        return Pair("", -1)
+        if (index < 0) return "" to -1
+
+        val currentLine = lyrics.valueAt(index).replace(LINE_BREAK_PATTERN, "\n")
+        val length: Long =
+            if (index + 1 < lyrics.size) {
+                lyrics.keyAt(index + 1).toLong() - lyrics.keyAt(index)
+            } else {
+                totalMillisecond - lyrics.keyAt(index)
+            }
+        return currentLine to if (length in 1..totalMillisecond) length else -1
     }
 
     override fun getLineNumber(timestamp: Int): Int {
-        var index = -1
-        if (totalMillisecond != -1L) { // -1 means " no length info in lyrics"
-            if (timestamp >= totalMillisecond) {
-                warning(
-                    App.instance,
-                    "LrcLyrics",
-                    "TimeStamp is over the total lyrics length: lyrics might be mismatched, please check up."
-                )
-                return index
-            }
+        if (totalMillisecond != -1L && timestamp >= totalMillisecond) {
+            warning(App.instance, TAG, ERR_MSG_TIMESTAMP_OVERFLOWED)
+            return -1
         }
 
         val ms = timestamp + offsetMillisecond + TIME_OFFSET_MS
-        index = binSearch(ms, 0, lyrics.size())
-        return index
+        return binSearch(ms, 0, lyrics.size)
     }
 
-    private tailrec fun binSearch(time: Long, down: Int, up: Int): Int {
-        val mid = (down + up) / 2
-        when {
-            time < lyrics.keyAt(mid)           -> {
-                return if (mid <= 0) {
-                    // first line
-                    -1
-                } else {
-                    // not first line
-                    binSearch(time, down, mid)
-                }
-            }
-
-            time == lyrics.keyAt(mid).toLong() -> return mid
-            time > lyrics.keyAt(mid)           -> {
-                if (mid < lyrics.size() - 1) {
-                    // not last line
-                    return if (time < lyrics.keyAt(mid + 1)) mid
-                    else binSearch(time, mid, up)
-                } else {
-                    // last line
-                    return lyrics.size() - 1
-                }
-            }
-
-            else                               -> return -1 // what!?
+    private tailrec fun binSearch(time: Long, from: Int, until: Int): Int {
+        if (from >= until) return from - 1
+        val mid = (from + until) ushr 1
+        return if (lyrics.keyAt(mid) <= time) {
+            binSearch(time, mid + 1, until)
+        } else {
+            binSearch(time, from, mid)
         }
     }
 
@@ -110,6 +76,8 @@ data class ActualLrcLyrics(
 
     companion object {
         private const val TAG = "LrcLyrics"
+        private const val ERR_MSG_TIMESTAMP_OVERFLOWED =
+            "Timestamp is over the total lyrics length: lyrics might be mismatched, please check up."
 
         fun probe(raw: String): Int {
             val sequence = raw.lineSequence()
@@ -148,17 +116,13 @@ data class ActualLrcLyrics(
                 // parse metadata of lyric
                 val attrMatcher = LRC_ATTRIBUTE_PATTERN.matcher(line)
                 if (attrMatcher.find()) {
-                    try { // todo [lyric parse] fix null safe in attr parse
-                        val attr = attrMatcher.group(1)!!.lowercase(Locale.ENGLISH).trim { it <= ' ' }
-                        val value = attrMatcher.group(2)!!.lowercase(Locale.ENGLISH).trim { it <= ' ' }
-                        when (attr) {
-                            "offset" -> offset = value.toLong()
-                            "length" -> totalTime = value.toLong()
-                            "ti"     -> title = value
-                            // todo [lyric parse] more attr
-                        }
-                    } catch (ex: Exception) {
-                        ex.printStackTrace()
+                    val attr = attrMatcher.group(1).orEmpty().trim { it <= ' ' }.lowercase()
+                    val value = attrMatcher.group(2).orEmpty().trim { it <= ' ' }
+                    when (attr) {
+                        "offset" -> offset = value.toLongOrNull() ?: offset
+                        "length" -> totalTime = value.toLongOrNull() ?: totalTime
+                        "ti"     -> title = value
+                        // todo: lyric: parse more attributes
                     }
                 }
                 // parse lyric lines
@@ -203,6 +167,7 @@ data class ActualLrcLyrics(
         private val LRC_LINE_PATTERN = Pattern.compile("((?:\\[.*?\\])+)(.*)")
         private val LRC_TIME_PATTERN = Pattern.compile("\\[(\\d+):(\\d+(?:\\.\\d+)?)\\]")
         private val LRC_ATTRIBUTE_PATTERN = Pattern.compile("\\[(\\D+):(.+)\\]")
+        private val LINE_BREAK_PATTERN = Regex("""\\[nNrR]""")
         private const val LRC_PROBE = """(?:\[\d+:\d+(?:\.\d+)?\])+\s*.*"""
         private const val LRC_SECONDS_TO_MS_MULTIPLIER = 1000f
         private const val LRC_MINUTES_TO_MS_MULTIPLIER = 60000
