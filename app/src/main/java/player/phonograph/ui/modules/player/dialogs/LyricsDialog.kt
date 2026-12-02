@@ -12,10 +12,11 @@ import player.phonograph.databinding.DialogLyricsBinding
 import player.phonograph.foundation.error.warning
 import player.phonograph.foundation.lyricsTimestamp
 import player.phonograph.mechanism.lyrics.ActualTextLyrics
-import player.phonograph.model.lyrics.AbsLyrics
+import player.phonograph.model.lyrics.DEFAULT_LYRICS_TITLE
+import player.phonograph.model.lyrics.ILyrics
+import player.phonograph.model.lyrics.ISyncLyrics
 import player.phonograph.model.lyrics.LrcLyrics
 import player.phonograph.model.lyrics.LyricsInfo
-import player.phonograph.model.lyrics.TextLyrics
 import player.phonograph.service.MusicPlayerRemote
 import player.phonograph.settings.Keys
 import player.phonograph.settings.Settings
@@ -188,7 +189,7 @@ class LyricsDialog : DialogFragment() {
 
     private fun updateTitle(info: LyricsInfo?) {
         val activated = info?.activatedLyrics
-        binding.title.text = activated?.title ?: AbsLyrics.DEFAULT_TITLE
+        binding.title.text = activated?.title ?: DEFAULT_LYRICS_TITLE
     }
 
     //endregion
@@ -357,19 +358,14 @@ class LyricsDialog : DialogFragment() {
 
 private class LyricsAdapter(
     private val context: Context,
-    private var lyric: AbsLyrics,
+    private var lyric: ILyrics,
     private var settings: DisplaySettings,
     private val dismiss: (() -> Unit)?,
 ) : RecyclerView.Adapter<LyricsAdapter.ViewHolder>() {
 
-    private var lyricLines: Array<String> = lyric.lyricsLineArray
-    private var lyricTimestamps: IntArray = lyric.lyricsTimeArray
-
     @SuppressLint("NotifyDataSetChanged")
-    fun update(newLyric: AbsLyrics) {
+    fun update(newLyric: ILyrics) {
         lyric = newLyric
-        lyricLines = newLyric.lyricsLineArray
-        lyricTimestamps = newLyric.lyricsTimeArray
         notifyDataSetChanged()
     }
 
@@ -447,10 +443,9 @@ private class LyricsAdapter(
         ViewHolder.inflate(context, parent, settings)
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        if (lyric is LrcLyrics) {
-            holder.bind(lyricLines[position], lyricTimestamps[position], dismiss)
-        } else if (lyric is TextLyrics) {
-            holder.bind(lyricLines[position], dismiss)
+        when (val lyric = lyric) {
+            is ISyncLyrics -> holder.bind(lyric[position] ?: "", lyric.getTimestamp(position), dismiss)
+            else           -> holder.bind(lyric[position] ?: "", dismiss)
         }
     }
 
