@@ -120,10 +120,10 @@ object Texts {
     )
 
     fun lyricsSource(resources: Resources, item: LyricsSource): String = when (item) {
-        Embedded                           -> resources.getString(R.string.label_embedded_lyrics)
-        ExternalDecorated, ExternalPrecise -> resources.getString(R.string.label_external_lyrics)
-        ManuallyLoaded                     -> resources.getString(R.string.label_loaded)
-        Unknown                            -> "N/A"
+        is Embedded                              -> resources.getString(R.string.label_embedded_lyrics)
+        is ExternalDecorated, is ExternalPrecise -> resources.getString(R.string.label_external_lyrics)
+        is ManuallyLoaded                        -> resources.getString(R.string.label_loaded)
+        Unknown                                  -> resources.getString(R.string.msg_unknown)
     }
 
     fun backupItem(resources: Resources, backupItem: BackupItem): CharSequence = with(resources) {

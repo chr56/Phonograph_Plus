@@ -94,7 +94,7 @@ class LyricsViewModel : ViewModel() {
     suspend fun appendLyricsFrom(context: Context, uri: Uri) {
         val lyrics = context.contentResolver.openInputStream(uri)?.use { inputStream ->
             inputStream.reader().use {
-                LyricsLoader.parse(it.readText(), LyricsSource.ManuallyLoaded)
+                LyricsLoader.parse(it.readText(), LyricsSource.ManuallyLoaded(uri.toString()))
             }
         }
         if (lyrics != null) append(lyrics)

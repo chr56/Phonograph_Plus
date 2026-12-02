@@ -38,10 +38,10 @@ object LyricsLoader {
             val lyrics = JAudioTaggerExtractor.extractLyrics(songFile.absolutePath) { errors.add(it) }
             val errorMessages = collectErrorMessages(songFile.path, errors)
             if (lyrics != null) {
-                parse(lyrics, LyricsSource.Embedded)
+                parse(lyrics, LyricsSource.Embedded(songFile.absolutePath))
             } else if (errorMessages != null) {
                 // todo: avoid reporting error message by pretending lyrics
-                ActualTextLyrics.from(errorMessages, LyricsSource.Embedded)
+                ActualTextLyrics.from(errorMessages, LyricsSource.Embedded(songFile.absolutePath))
             } else {
                 null
             }
@@ -52,7 +52,7 @@ object LyricsLoader {
             trySearch {
                 searchExternalPreciseLyricsFiles(songFile).mapNotNull { file ->
                     val content = file.readText()
-                    if (content.isNotEmpty()) parse(content, LyricsSource.ExternalPrecise) else null
+                    if (content.isNotEmpty()) parse(content, LyricsSource.ExternalPrecise(file.absolutePath)) else null
                 }
             }
         }
@@ -60,7 +60,7 @@ object LyricsLoader {
             trySearch {
                 searchExternalVagueLyricsFiles(songFile, songTitle).mapNotNull { file ->
                     val content = file.readText()
-                    if (content.isNotEmpty()) parse(content, LyricsSource.ExternalDecorated) else null
+                    if (content.isNotEmpty()) parse(content, LyricsSource.ExternalDecorated(file.absolutePath)) else null
                 }
             }
         }
