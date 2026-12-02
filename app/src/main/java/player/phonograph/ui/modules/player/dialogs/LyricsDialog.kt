@@ -454,6 +454,6 @@ private class LyricsAdapter(
         }
     }
 
-    override fun getItemCount(): Int = lyric.length
+    override fun getItemCount(): Int = lyric.lyricsLineCount
 
 }

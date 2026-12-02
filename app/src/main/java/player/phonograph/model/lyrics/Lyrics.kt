@@ -6,47 +6,80 @@ package player.phonograph.model.lyrics
 
 import android.os.Parcelable
 
-sealed interface AbsLyrics : Parcelable {
-
+interface ILyrics : Parcelable {
     val title: String
     val source: LyricsSource
 
-    val raw: String
-    val length: Int
+    /**
+     * Presentable text including all lines for the lyrics
+     */
+    fun textualLyrics(): String
+
+
+    /**
+     * The number of lines
+     */
+    val lyricsLineCount: Int
+
+    /**
+     * Get one line of lyrics by line number
+     * @return lyric line
+     */
+    operator fun get(line: Int): String?
+}
+
+interface ISyncLyrics : ILyrics {
+
+    /**
+     * total duration in millisecond
+     */
+    val totalMillisecond: Long
+
+    /**
+     * offset in millisecond
+     */
+    val offsetMillisecond: Long
+
+
+    /**
+     * Get one line of lyrics by given timestamp
+     * @param timestamp timestamp in millisecond
+     * @return nearliest line of lyrics and duration in millisecond
+     */
+    fun getLine(timestamp: Int): Pair<String, Long>
+
+    /**
+     * Search line number by timeStamp
+     * @param timestamp timestamp in millisecond
+     * @return nearliest line number
+     */
+    fun getLineNumber(timestamp: Int): Int
+
+    /**
+     * Get timestamp in millisecond by line number
+     * @param line line number
+     * @return timestamp in millisecond
+     */
+    fun getTimestamp(line: Int): Int
+
+}
+
+interface TextLyrics : ILyrics, AbsLyrics
+
+interface LrcLyrics : ILyrics, ISyncLyrics, AbsLyrics
+
+
+const val DEFAULT_LYRICS_TITLE = "Lyrics"
+
+
+// todo: never exposure container arrays
+// todo: retire AbsLyrics (need to be refactored entirely)
+sealed interface AbsLyrics : ILyrics {
+
     val lyricsLineArray: Array<String>
     val lyricsTimeArray: IntArray
 
     companion object {
         const val DEFAULT_TITLE = "Lyrics"
     }
-}
-
-interface TextLyrics : AbsLyrics
-
-interface LrcLyrics : AbsLyrics {
-
-    /**
-     * total duration in millisecond
-     */
-    val totalTime: Long
-
-    /**
-     * time offset in millisecond
-     */
-    val offset: Long
-
-
-    /**
-     * get a line of lyrics by timestamp
-     * @param timestamp target timestamp in millisecond
-     * @return pair of content and duration in millisecond
-     */
-    fun getLine(timestamp: Int): Pair<String, Long>
-
-    /**
-     * get line number by timeStamp
-     * @param timestamp target timestamp in millisecond
-     */
-    fun getLineNumber(timestamp: Int): Int
-
 }

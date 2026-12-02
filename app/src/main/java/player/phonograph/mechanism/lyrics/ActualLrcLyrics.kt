@@ -8,10 +8,11 @@ package player.phonograph.mechanism.lyrics
 
 import player.phonograph.App
 import player.phonograph.foundation.error.warning
-import player.phonograph.model.lyrics.AbsLyrics
+import player.phonograph.model.lyrics.DEFAULT_LYRICS_TITLE
 import player.phonograph.model.lyrics.LrcLyrics
 import player.phonograph.model.lyrics.LyricsSource
-import androidx.core.util.forEach
+import androidx.core.util.size
+import androidx.core.util.valueIterator
 import android.util.SparseArray
 import kotlinx.parcelize.Parcelize
 import java.util.Locale
@@ -21,24 +22,24 @@ import java.util.regex.Pattern
 data class ActualLrcLyrics(
     private val lyrics: SparseArray<String>,
     override val source: LyricsSource,
-    override var title: String = AbsLyrics.DEFAULT_TITLE,
-    override val offset: Long = 0,
-    override val totalTime: Long = -1,
+    override var title: String = DEFAULT_LYRICS_TITLE,
+    override val offsetMillisecond: Long = 0,
+    override val totalMillisecond: Long = -1,
 ) : LrcLyrics {
 
-    override val raw: String
-        get() {
-            val stringBuilder = StringBuilder()
-            lyrics.forEach { _, line ->
-                stringBuilder.append(line).append("\r\n")
-            }
-            return stringBuilder.toString().trim()
+    override val lyricsLineCount: Int get() = lyrics.size
+    override val lyricsLineArray: Array<String> get() = Array(lyrics.size) { lyrics.valueAt(it) }
+    override val lyricsTimeArray: IntArray get() = IntArray(lyrics.size) { lyrics.keyAt(it) }
+
+    override fun textualLyrics(): String {
+        val stringBuilder = StringBuilder()
+        for (line in lyrics.valueIterator()) {
+            stringBuilder.append(line.trim()).append("\r\n")
         }
+        return stringBuilder.toString()
+    }
 
-    override val length: Int get() = lyrics.size()
-    override val lyricsLineArray: Array<String> get() = Array(lyrics.size()) { lyrics.valueAt(it) }
-    override val lyricsTimeArray: IntArray get() = IntArray(lyrics.size()) { lyrics.keyAt(it) }
-
+    override fun get(line: Int): String? = lyrics.valueAt(line)
 
     override fun getLine(timestamp: Int): Pair<String, Long> {
         val index = getLineNumber(timestamp)
@@ -51,10 +52,10 @@ data class ActualLrcLyrics(
                     lyrics.keyAt(index + 1).toLong() - lyrics.keyAt(index)
                 } else {
                     // last line
-                    totalTime - lyrics.keyAt(index)
+                    totalMillisecond - lyrics.keyAt(index)
                 }
             return Pair(
-                currentLine, if (length in 1..totalTime) length else -1
+                currentLine, if (length in 1..totalMillisecond) length else -1
             )
         }
         return Pair("", -1)
@@ -62,8 +63,8 @@ data class ActualLrcLyrics(
 
     override fun getLineNumber(timestamp: Int): Int {
         var index = -1
-        if (totalTime != -1L) { // -1 means " no length info in lyrics"
-            if (timestamp >= totalTime) {
+        if (totalMillisecond != -1L) { // -1 means " no length info in lyrics"
+            if (timestamp >= totalMillisecond) {
                 warning(
                     App.instance,
                     "LrcLyrics",
@@ -73,7 +74,7 @@ data class ActualLrcLyrics(
             }
         }
 
-        val ms = timestamp + offset + TIME_OFFSET_MS
+        val ms = timestamp + offsetMillisecond + TIME_OFFSET_MS
         index = binSearch(ms, 0, lyrics.size())
         return index
     }
@@ -107,6 +108,8 @@ data class ActualLrcLyrics(
         }
     }
 
+    override fun getTimestamp(line: Int): Int = lyrics.keyAt(line)
+
     companion object {
         private const val TAG = "LrcLyrics"
 
@@ -133,7 +136,7 @@ data class ActualLrcLyrics(
             val rawLines = raw.lineSequence()
             var offset: Long = 0
             var totalTime: Long = -1
-            var title: String = AbsLyrics.DEFAULT_TITLE
+            var title: String = DEFAULT_LYRICS_TITLE
             // data to Return:
             //
             val lyrics: SparseArray<String> = SparseArray()
