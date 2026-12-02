@@ -28,8 +28,6 @@ data class ActualLrcLyrics(
 ) : LrcLyrics {
 
     override val lyricsLineCount: Int get() = lyrics.size
-    override val lyricsLineArray: Array<String> get() = Array(lyrics.size) { lyrics.valueAt(it) }
-    override val lyricsTimeArray: IntArray get() = IntArray(lyrics.size) { lyrics.keyAt(it) }
 
     override fun textualLyrics(): String {
         val stringBuilder = StringBuilder()

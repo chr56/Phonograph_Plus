@@ -18,8 +18,6 @@ data class ActualTextLyrics(
 ) : TextLyrics {
 
     override val lyricsLineCount: Int get() = lines.size
-    override val lyricsLineArray: Array<String> get() = Array(lines.size) { lines[it] }
-    override val lyricsTimeArray: IntArray get() = IntArray(lines.size) { -1 }
 
     override fun textualLyrics(): String = lines.joinToString(separator = "\r\n") { it.trim() }
 

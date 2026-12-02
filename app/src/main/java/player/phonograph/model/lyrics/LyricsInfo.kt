@@ -10,17 +10,17 @@ import kotlinx.parcelize.Parcelize
 
 @Parcelize
 data class LyricsInfo(
-    private val lyricsList: List<AbsLyrics>,
+    private val lyricsList: List<ILyrics>,
     private val activatedLyricsNumber: Int,
-) : Parcelable, List<AbsLyrics> by lyricsList {
+) : Parcelable, List<ILyrics> by lyricsList {
 
 
     fun firstLrcLyrics(): LrcLyrics? = findFirst<LrcLyrics>()
     fun firstTextLyrics(): TextLyrics? = findFirst<TextLyrics>()
-    fun allLyricsFrom(source: LyricsSource): List<AbsLyrics> = lyricsList.filter { it.source == source }
-    fun firstLyricsFrom(source: LyricsSource): AbsLyrics? = allLyricsFrom(source).firstOrNull()
+    fun allLyricsFrom(source: LyricsSource): List<ILyrics> = lyricsList.filter { it.source == source }
+    fun firstLyricsFrom(source: LyricsSource): ILyrics? = allLyricsFrom(source).firstOrNull()
     fun availableSources(): Set<LyricsSource> = lyricsList.map { it.source }.toSet()
-    val activatedLyrics: AbsLyrics? get() = lyricsList.getOrNull(activatedLyricsNumber)
+    val activatedLyrics: ILyrics? get() = lyricsList.getOrNull(activatedLyricsNumber)
 
     fun isActive(index: Int) = index == activatedLyricsNumber
 
@@ -33,7 +33,7 @@ data class LyricsInfo(
 
     companion object {
 
-        fun withAppended(old: LyricsInfo, newLyrics: AbsLyrics): LyricsInfo =
+        fun withAppended(old: LyricsInfo, newLyrics: ILyrics): LyricsInfo =
             LyricsInfo(
                 old.lyricsList + listOf(newLyrics),
                 old.activatedLyricsNumber
@@ -45,7 +45,7 @@ data class LyricsInfo(
                 index
             )
 
-        fun withActivated(old: LyricsInfo, lyrics: AbsLyrics): LyricsInfo? {
+        fun withActivated(old: LyricsInfo, lyrics: ILyrics): LyricsInfo? {
             var index = -1
             for ((i, l) in old.lyricsList.withIndex()) {
                 if (l === lyrics) index = i

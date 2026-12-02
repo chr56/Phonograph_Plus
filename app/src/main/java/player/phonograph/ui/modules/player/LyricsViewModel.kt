@@ -7,7 +7,7 @@ package player.phonograph.ui.modules.player
 import player.phonograph.foundation.permission.StoragePermissionChecker
 import player.phonograph.mechanism.lyrics.LyricsLoader
 import player.phonograph.model.Song
-import player.phonograph.model.lyrics.AbsLyrics
+import player.phonograph.model.lyrics.ILyrics
 import player.phonograph.model.lyrics.LYRICS_ALIGN_CENTER
 import player.phonograph.model.lyrics.LyricsInfo
 import player.phonograph.model.lyrics.LyricsSource
@@ -37,7 +37,7 @@ class LyricsViewModel : ViewModel() {
         _lyricsInfo.emit(lyricsInfo)
     }
 
-    private suspend fun activate(lyrics: AbsLyrics) {
+    private suspend fun activate(lyrics: ILyrics) {
         val existed = this@LyricsViewModel.lyricsInfo.value
         val info = if (existed != null) LyricsInfo.withActivated(existed, lyrics) else LyricsInfo(listOf(lyrics), 0)
         _lyricsInfo.emit(info)
@@ -49,7 +49,7 @@ class LyricsViewModel : ViewModel() {
             _lyricsInfo.emit(LyricsInfo.withActivated(existed, position))
     }
 
-    private suspend fun append(lyrics: AbsLyrics) {
+    private suspend fun append(lyrics: ILyrics) {
         delay(1000)
         val existed = this@LyricsViewModel.lyricsInfo.value
         val info = if (existed != null) LyricsInfo.withAppended(existed, lyrics) else LyricsInfo(listOf(lyrics), 0)
@@ -77,7 +77,7 @@ class LyricsViewModel : ViewModel() {
     /**
      * replace current activated lyrics with [lyrics]
      */
-    suspend fun activateLyrics(lyrics: AbsLyrics) {
+    suspend fun activateLyrics(lyrics: ILyrics) {
         activate(lyrics)
     }
 

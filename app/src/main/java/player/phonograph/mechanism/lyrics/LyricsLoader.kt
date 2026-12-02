@@ -7,7 +7,7 @@ package player.phonograph.mechanism.lyrics
 import player.phonograph.debug
 import player.phonograph.foundation.file.stripExtension
 import player.phonograph.mechanism.metadata.read.JAudioTaggerExtractor
-import player.phonograph.model.lyrics.AbsLyrics
+import player.phonograph.model.lyrics.ILyrics
 import player.phonograph.model.lyrics.LrcLyrics
 import player.phonograph.model.lyrics.LyricsInfo
 import player.phonograph.model.lyrics.LyricsSource
@@ -19,9 +19,9 @@ import java.io.File
 object LyricsLoader {
 
     /**
-     * Parse raw lyrics content into AbsLyrics
+     * Parse raw lyrics content into ILyrics
      */
-    fun parse(raw: String, lyricsSource: LyricsSource): AbsLyrics =
+    fun parse(raw: String, lyricsSource: LyricsSource): ILyrics =
         if (ActualLrcLyrics.probe(raw) > 0) {
             ActualLrcLyrics.from(raw, lyricsSource)
         } else {

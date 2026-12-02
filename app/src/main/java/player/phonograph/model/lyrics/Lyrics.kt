@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2022~2025 chr_56
+ * Copyright (c) 2022~2026 chr_56
  */
 
 package player.phonograph.model.lyrics
@@ -64,22 +64,9 @@ interface ISyncLyrics : ILyrics {
 
 }
 
-interface TextLyrics : ILyrics, AbsLyrics
+interface TextLyrics : ILyrics
 
-interface LrcLyrics : ILyrics, ISyncLyrics, AbsLyrics
+interface LrcLyrics : ILyrics, ISyncLyrics
 
 
 const val DEFAULT_LYRICS_TITLE = "Lyrics"
-
-
-// todo: never exposure container arrays
-// todo: retire AbsLyrics (need to be refactored entirely)
-sealed interface AbsLyrics : ILyrics {
-
-    val lyricsLineArray: Array<String>
-    val lyricsTimeArray: IntArray
-
-    companion object {
-        const val DEFAULT_TITLE = "Lyrics"
-    }
-}
