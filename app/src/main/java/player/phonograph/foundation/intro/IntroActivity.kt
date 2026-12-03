@@ -2,6 +2,7 @@ package player.phonograph.foundation.intro
 
 import android.animation.ArgbEvaluator
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
@@ -47,14 +48,7 @@ open class IntroActivity : AppCompatActivity() {
     private var applyingPageChange = false
     private var initialized = false
     private var forwardAuthorized = false
-    private var navigationPaddingLeft = 0
-    private var navigationPaddingTop = 0
-    private var navigationPaddingRight = 0
-    private var navigationPaddingBottom = 0
-    private var pagerPaddingLeft = 0
-    private var pagerPaddingTop = 0
-    private var pagerPaddingRight = 0
-    private var pagerPaddingBottom = 0
+    private val colorEvaluator = ArgbEvaluator()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -76,14 +70,14 @@ open class IntroActivity : AppCompatActivity() {
         viewPager.adapter = adapter
         installSwipeGuard()
 
-        navigationPaddingLeft = navigation.paddingLeft
-        navigationPaddingTop = navigation.paddingTop
-        navigationPaddingRight = navigation.paddingRight
-        navigationPaddingBottom = navigation.paddingBottom
-        pagerPaddingLeft = viewPager.paddingLeft
-        pagerPaddingTop = viewPager.paddingTop
-        pagerPaddingRight = viewPager.paddingRight
-        pagerPaddingBottom = viewPager.paddingBottom
+        val navigationPaddingLeft = navigation.paddingLeft
+        val navigationPaddingTop = navigation.paddingTop
+        val navigationPaddingRight = navigation.paddingRight
+        val navigationPaddingBottom = navigation.paddingBottom
+        val pagerPaddingLeft = viewPager.paddingLeft
+        val pagerPaddingTop = viewPager.paddingTop
+        val pagerPaddingRight = viewPager.paddingRight
+        val pagerPaddingBottom = viewPager.paddingBottom
 
         previousButton.setOnClickListener { moveToPreviousSlide() }
         nextButton.setOnClickListener { moveToNextSlide() }
@@ -234,25 +228,32 @@ open class IntroActivity : AppCompatActivity() {
         nextButton.visibility = if (lastSlide) View.GONE else View.VISIBLE
         doneButton.visibility = if (lastSlide) View.VISIBLE else View.GONE
         previousButton.isEnabled = position > 0
-        rebuildIndicator(position)
+        updateIndicator(position)
     }
 
-    private fun rebuildIndicator(selectedPosition: Int = currentPosition) {
+    private fun rebuildIndicator() {
         if (!::indicator.isInitialized) return
         indicator.removeAllViews()
-        repeat(adapter.size) { position ->
+        repeat(adapter.size) {
             val dot = View(this).apply {
                 val size = resources.getDimensionPixelSize(R.dimen.intro_indicator_size)
                 layoutParams = LinearLayout.LayoutParams(size, size).apply {
                     marginStart = resources.getDimensionPixelSize(R.dimen.intro_indicator_spacing)
                     marginEnd = resources.getDimensionPixelSize(R.dimen.intro_indicator_spacing)
                 }
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(if (position == selectedPosition) Color.WHITE else 0x66FFFFFF)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
                 }
             }
             indicator.addView(dot)
+        }
+        updateIndicator(currentPosition)
+    }
+
+    private fun updateIndicator(selectedPosition: Int) {
+        for (position in 0 until indicator.childCount) {
+            val background = indicator.getChildAt(position).background as GradientDrawable
+            background.setColor(if (position == selectedPosition) Color.WHITE else 0x66FFFFFF)
         }
     }
 
@@ -261,7 +262,7 @@ open class IntroActivity : AppCompatActivity() {
         val current = backgroundColor(adapter.getOrNull(position)) ?: return
         val next = backgroundColor(adapter.getOrNull(position + 1)) ?: current
         @Suppress("UNCHECKED_CAST")
-        val color = ArgbEvaluator().evaluate(offset, current, next) as Int
+        val color = colorEvaluator.evaluate(offset, current, next) as Int
         root.setBackgroundColor(color)
     }
 
