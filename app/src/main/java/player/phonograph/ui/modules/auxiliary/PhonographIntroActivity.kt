@@ -1,364 +1,595 @@
 /*
- *  Copyright (c) 2022~2024 chr_56
+ *  Copyright (c) 2022~2026 chr_56
  */
 
 package player.phonograph.ui.modules.auxiliary
 
-import com.github.appintro.AppIntro
-import com.github.appintro.AppIntroFragment
-import com.github.appintro.SlideBackgroundColorHolder
-import com.github.appintro.SlidePolicy
-import com.google.android.material.snackbar.Snackbar
-import lib.activityresultcontract.IRequestMultiplePermission
-import lib.activityresultcontract.IRequestPermission
-import lib.activityresultcontract.RequestMultiplePermissionsDelegate
-import lib.activityresultcontract.RequestPermissionDelegate
-import lib.activityresultcontract.registerActivityResultLauncherDelegate
-import lib.storage.launcher.IOpenFileStorageAccessible
 import lib.storage.launcher.OpenDocumentContract
-import lib.storage.launcher.OpenFileStorageAccessDelegate
 import player.phonograph.R
-import player.phonograph.databinding.FragmentIntroBinding
-import player.phonograph.databinding.FragmentIntroSlideSettingBinding
-import player.phonograph.databinding.ItemSimpleBinding
 import player.phonograph.foundation.permission.PermissionDetail
 import player.phonograph.foundation.permission.hasPermission
 import player.phonograph.foundation.permission.necessaryPermissions
 import player.phonograph.mechanism.backup.Backup
-import player.phonograph.model.ui.GeneralTheme.Companion.THEME_DARK
 import player.phonograph.settings.Keys
 import player.phonograph.settings.PrerequisiteSettings
 import player.phonograph.settings.Settings
+import player.phonograph.ui.basis.ComposeActivity
 import player.phonograph.ui.modules.backup.BackupImportDialog
 import player.phonograph.ui.modules.main.MainActivity
 import player.phonograph.ui.resource.Texts
 import util.theme.materials.MaterialColor
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.ColorRes
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.appcompat.widget.AppCompatButton
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.setMargins
-import androidx.core.view.updateLayoutParams
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentActivity
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.Icon
+import androidx.compose.material.IconButton
+import androidx.compose.material.RadioButton
+import androidx.compose.material.RadioButtonDefaults
+import androidx.compose.material.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.lifecycleScope
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build.VERSION.SDK_INT
-import android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM
+import android.net.Uri
 import android.os.Bundle
-import android.view.Gravity
-import android.view.LayoutInflater
-import android.view.View
-import android.view.View.GONE
-import android.view.ViewGroup
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.ViewGroup.MarginLayoutParams
-import android.widget.LinearLayout
 import android.widget.Toast
-import android.widget.Toast.LENGTH_LONG
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.FileInputStream
 
-class PhonographIntroActivity : AppIntro(),
-                                IOpenFileStorageAccessible,
-                                IRequestPermission,
-                                IRequestMultiplePermission {
-
-    private fun config() {
-        isWizardMode = true
-        showStatusBar(true)
-        if (SDK_INT >= VANILLA_ICE_CREAM) {
-            ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, windowInsets ->
-                val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-                view.findViewById<View>(android.R.id.content)?.updateLayoutParams<MarginLayoutParams> {
-                    topMargin = insets.top
-                    bottomMargin = insets.bottom
-                    leftMargin = insets.left
-                    rightMargin = insets.right
-                }
-                windowInsets
-            }
-        }
-        setStatusBarColorRes(MaterialColor.Black._1000.asResource)
-        setNavBarColorRes(MaterialColor.Black._1000.asResource)
-        isColorTransitionsEnabled = true
-    }
-
-    override val openFileStorageAccessDelegate: OpenFileStorageAccessDelegate = OpenFileStorageAccessDelegate()
-    override val requestPermissionDelegate: RequestPermissionDelegate = RequestPermissionDelegate()
-    override val requestMultiplePermissionsDelegate: RequestMultiplePermissionsDelegate = RequestMultiplePermissionsDelegate()
+// todo: use a standalone package for Intro, and split into files
+class PhonographIntroActivity : ComposeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        config()
-        registerActivityResultLauncherDelegate(
-            openFileStorageAccessDelegate, requestPermissionDelegate, requestMultiplePermissionsDelegate
-        )
+        // do not use `SystemBarsControllerDelegate`, it relies on Settings
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
 
-        addSlide(
-            AppIntroFragment.createInstance(
-                title = getString(R.string.app_name),
-                description = getString(R.string.tips_welcome_to_phonograph),
-                imageDrawable = R.drawable.icon_web,
-                backgroundColorRes = MaterialColor.Blue._900.asResource
+        setContent {
+            IntroContent(
+                onCancelled = ::onIntroCancelled, onFinished = ::onIntroFinished, importBackups = ::importBackups
             )
-        )
-
-        addSlide(
-            PermissionSlideFragment.newInstance()
-        )
-
-        addSlide(
-            SettingSlideFragment.newInstance()
-        )
-
-        addSlide(
-            AppIntroFragment.createInstance(
-                description = getString(R.string.state_completed),
-                imageDrawable = R.drawable.icon_web,
-                backgroundColorRes = MaterialColor.Green._800.asResource
-            )
-        )
-
+        }
     }
 
-    override fun onSkipPressed(currentFragment: Fragment?) {
-        super.onSkipPressed(currentFragment)
+    private fun onIntroCancelled() {
         PrerequisiteSettings.instance(this).introShown = false
         finish()
     }
 
-    override fun onDonePressed(currentFragment: Fragment?) {
-        super.onDonePressed(currentFragment)
+    private fun onIntroFinished() {
         startActivity(MainActivity.launchingIntent(this))
         PrerequisiteSettings.instance(this).introShown = true
         finish()
     }
 
-    class PermissionSlideFragment : EmptySlideFragment(), SlidePolicy {
-
-        override val titleRes: Int get() = R.string.action_grant_permission
-        override val descriptionRes: Int get() = R.string.tips_grant_permission_description
-
-
-        private var _items: List<ItemSimpleBinding>? = null
-        private val items get() = _items!!
-
-        override fun setUpView(container: ViewGroup) {
-            _items = necessaryPermissions.map { detail -> createPermissionViewBinding(detail) }
-            val params = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(32) }
-            for (itemBinding in items) {
-                container.addView(itemBinding.root, params)
-            }
-            container.addView(
-                createGrantAllView(container.context),
-                LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
-                    setMargins(32)
-                    gravity = Gravity.START
-                }
-            )
-        }
-
-        override fun onDestroyView() {
-            super.onDestroyView()
-            _items = null
-        }
-
-        private fun createPermissionViewBinding(detail: PermissionDetail): ItemSimpleBinding =
-            ItemSimpleBinding.inflate(layoutInflater).also { itemBinding ->
-                val context = itemBinding.root.context
-                itemBinding.title.text = Texts.permissionName(context, detail.permission)
-                itemBinding.text.text = Texts.permissionDescription(context, detail.permission)
-                itemBinding.menu.visibility = GONE
-                updateItemBackgroundColor(itemBinding.root, detail.permission)
-
-                itemBinding.root.setOnClickListener { view ->
-                    val delegate = (view.context as? IRequestPermission)?.requestPermissionDelegate
-                    if (delegate != null) {
-                        delegate.launch(detail.permission) {
-                            updateItemBackgroundColor(view, detail.permission)
-                        }
-                    } else {
-                        Toast.makeText(
-                            requireContext(),
-                            "${context::class.java.simpleName} is unsupported for ask permissions",
-                            LENGTH_LONG
-                        ).show()
-                    }
-                }
-            }
-
-        private fun createGrantAllView(context: Context): View =
-            AppCompatButton(context).apply {
-                text = context.getString(R.string.action_grant_all)
-                setOnClickListener { view ->
-                    val delegate = (view.context as? IRequestMultiplePermission)?.requestMultiplePermissionsDelegate
-                    if (delegate != null) {
-                        val permissions = necessaryPermissions.map { it.permission }.toTypedArray()
-                        delegate.launch(permissions) {
-                            try {
-                                for ((index, binding) in items.withIndex()) {
-                                    updateItemBackgroundColor(binding.root, permissions[index])
-                                }
-                            } catch (e: Exception) {
-                                e.printStackTrace()
-                            }
-                        }
-                    } else {
-                        Toast.makeText(
-                            requireContext(),
-                            "${context::class.java.simpleName} is unsupported for ask permissions",
-                            LENGTH_LONG
-                        ).show()
-                    }
-                }
-            }
-
-        private fun updateItemBackgroundColor(view: View, permission: String) {
-            val granted = hasPermission(requireContext(), permission)
-            view.setBackgroundColor(
-                if (granted) MaterialColor.Green._600.asColor else MaterialColor.Red._600.asColor
-            )
-        }
-
-        override val isPolicyRespected: Boolean
-            get() {
-                val context = requireContext()
-                for (permission in necessaryPermissions) {
-                    val result = context.checkSelfPermission(permission.permission)
-                    if (result == PackageManager.PERMISSION_DENIED && permission.required) {
-                        Snackbar.make(binding.container, R.string.err_permissions_denied, Snackbar.LENGTH_SHORT).show()
-                        return false
-                    }
-                }
-                return true
-            }
-
-        override fun onUserIllegallyRequestedNextPage() {
-        }
-
-        override val defaultBackgroundColorRes: Int get() = MaterialColor.Yellow._900.asResource
-
-        companion object {
-            fun newInstance(): PermissionSlideFragment = PermissionSlideFragment()
+    private fun importBackups(uri: Uri?) {
+        if (uri == null) return
+        lifecycleScope.launch(Dispatchers.IO) {
+            importBackupArchive(this@PhonographIntroActivity, uri)
         }
     }
 
-    class SettingSlideFragment : EmptySlideFragment(), SlidePolicy {
-
-        override val titleRes: Int get() = R.string.action_settings
-        override val descriptionRes: Int get() = -1
-
-        private var _contentBinding: FragmentIntroSlideSettingBinding? = null
-        val contentBinding: FragmentIntroSlideSettingBinding get() = _contentBinding!!
-
-        override fun setUpView(container: ViewGroup) {
-            _contentBinding = FragmentIntroSlideSettingBinding.inflate(layoutInflater)
-            container.removeAllViews()
-            container.addView(contentBinding.root)
-        }
-
-        override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-            super.onViewCreated(view, savedInstanceState)
-            val msg =
-                "${getString(R.string.pref_summary_auto_check_for_updates)}\n\n${getString(R.string.pref_summary_auto_check_for_updates_extra_description)}"
-            contentBinding.checkUpgradeDesc.text = msg
-            contentBinding.checkUpgradeChoose.setOnCheckedChangeListener { _, selected ->
-                when (selected) {
-                    R.id.enable -> Settings(view.context)[Keys.checkUpgradeAtStartup].data = true
-                    R.id.disable -> Settings(view.context)[Keys.checkUpgradeAtStartup].data = false
+    private suspend fun importBackupArchive(context: Context, uri: Uri) {
+        context.contentResolver.openFileDescriptor(uri, "r")?.use { descriptor ->
+            FileInputStream(descriptor.fileDescriptor).use { stream ->
+                val sessionId = Backup.Import.startImportBackupFromArchive(context, stream)
+                withContext(Dispatchers.Main) {
+                    BackupImportDialog.newInstance(sessionId).show(supportFragmentManager, "IMPORT")
                 }
             }
-            contentBinding.backup.text = getString(R.string.action_import, getString(R.string.label_backup))
-            contentBinding.backup.setOnClickListener { view ->
-                val activity = view.context as FragmentActivity
-                (activity as IOpenFileStorageAccessible).openFileStorageAccessDelegate.launch(
-                    OpenDocumentContract.Config(arrayOf("*/*"))
-                ) { uri ->
-                    uri ?: return@launch
-                    activity.lifecycleScope.launch(Dispatchers.IO) {
-                        activity.contentResolver.openFileDescriptor(uri, "r")?.use {
-                            FileInputStream(it.fileDescriptor).use { stream ->
-                                val sessionId =
-                                    Backup.Import.startImportBackupFromArchive(context = activity, stream)
-                                launch(Dispatchers.Main) {
-                                    BackupImportDialog.newInstance(sessionId, THEME_DARK)
-                                        .show(activity.supportFragmentManager, "IMPORT")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        override fun onDestroyView() {
-            super.onDestroyView()
-            _contentBinding = null
-        }
-
-        override val isPolicyRespected: Boolean
-            get() = contentBinding.checkUpgradeChoose.checkedRadioButtonId != -1
-
-        override fun onUserIllegallyRequestedNextPage() {
-            Toast.makeText(requireContext(), R.string.tips_choose_at_least_one, Toast.LENGTH_SHORT)
-                .show()
-        }
-
-        override val defaultBackgroundColorRes: Int get() = MaterialColor.DeepPurple._800.asResource
-
-        companion object {
-            fun newInstance(): SettingSlideFragment = SettingSlideFragment()
         }
     }
 
-    /**
-     * basic fragment of a slide, with title and description, no content
-     */
-    abstract class EmptySlideFragment : Fragment(), SlideBackgroundColorHolder {
+}
 
+@Composable
+private fun IntroContent(onCancelled: () -> Unit, onFinished: () -> Unit, importBackups: (Uri?) -> Unit) {
+    val context = LocalContext.current
 
-        @get:StringRes
-        protected abstract val titleRes: Int
-        @get:StringRes
-        protected abstract val descriptionRes: Int
+    val settingState = remember { SettingState() }
 
-        protected val title: String? get() = if (titleRes != -1) getString(titleRes) else null
-        protected val description: String? get() = if (descriptionRes != -1) getString(descriptionRes) else null
+    val permissionState = remember { PermissionSlideState(necessaryPermissions) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { permissionState.refresh(context) }
 
-        private var _binding: FragmentIntroBinding? = null
-        val binding: FragmentIntroBinding get() = _binding!!
+    val importBackupLauncher =
+        rememberLauncherForActivityResult(OpenDocumentContract(), importBackups)
 
-        override fun onCreateView(
-            inflater: LayoutInflater,
-            container: ViewGroup?,
-            savedInstanceState: Bundle?,
-        ): View {
-            _binding = FragmentIntroBinding.inflate(inflater, container, false)
-            binding.title.text = title
-            binding.description.text = description
-            setUpView(binding.container)
-            return binding.root
+    IntroWizard(
+        slides = listOf(
+            IntroSlide(
+                backgroundColorRes = MaterialColor.Blue._900.asResource,
+            ) {
+                SimpleIntroSlide(
+                    titleRes = R.string.app_name,
+                    descriptionRes = R.string.tips_welcome_to_phonograph,
+                    imageRes = R.drawable.icon_web,
+                )
+            },
+            IntroSlide(
+                backgroundColorRes = MaterialColor.Yellow._900.asResource,
+                policy = IntroSlidePolicy(
+                    isRespected = { permissionState.allRequiredGranted },
+                    onRejected = {
+                        Toast.makeText(context, R.string.err_permissions_denied, Toast.LENGTH_SHORT).show()
+                    },
+                ),
+            ) {
+                PermissionSlide(permissionState)
+            },
+            IntroSlide(
+                backgroundColorRes = MaterialColor.DeepPurple._800.asResource,
+                policy = IntroSlidePolicy(
+                    isRespected = { settingState.choice != null },
+                    onRejected = {
+                        Toast.makeText(context, R.string.tips_choose_at_least_one, Toast.LENGTH_SHORT).show()
+                    },
+                ),
+            ) {
+                SettingSlide(settingState) {
+                    importBackupLauncher.launch(OpenDocumentContract.Config(arrayOf("*/*")))
+                }
+            },
+            IntroSlide(
+                backgroundColorRes = MaterialColor.Green._800.asResource,
+            ) {
+                SimpleIntroSlide(
+                    descriptionRes = R.string.state_completed,
+                    imageRes = R.drawable.icon_web,
+                )
+            },
+        ),
+        onCancelled = onCancelled,
+        onFinished = onFinished,
+    )
+}
+
+@Stable
+private class IntroSlidePolicy(
+    val isRespected: () -> Boolean,
+    val onRejected: () -> Unit,
+)
+
+private class IntroSlide(
+    @ColorRes val backgroundColorRes: Int,
+    val policy: IntroSlidePolicy? = null,
+    val content: @Composable () -> Unit,
+)
+
+@Composable
+private fun IntroWizard(
+    slides: List<IntroSlide>,
+    onCancelled: () -> Unit,
+    onFinished: () -> Unit,
+) {
+    if (slides.isEmpty()) return
+
+    val currentSlides by rememberUpdatedState(slides)
+    val pagerState = rememberPagerState { slides.size }
+    val scope = rememberCoroutineScope()
+    val colors = slides.map { colorResource(it.backgroundColorRes) }
+    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+    fun gotoPage(page: Int) {
+        scope.launch { pagerState.animateScrollToPage(page.coerceIn(0, currentSlides.lastIndex)) }
+    }
+
+    fun canLeave(page: Int): Boolean = currentSlides.getOrNull(page)?.policy?.isRespected?.invoke() ?: true
+    fun rejectLeaving(page: Int) = currentSlides.getOrNull(page)?.policy?.onRejected?.invoke() ?: Unit
+
+    var lastAllowedPage by remember { mutableIntStateOf(pagerState.currentPage) }
+
+    // guard swiping forward from a slide whose policy is not respected
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            if ((page > lastAllowedPage) && !canLeave(lastAllowedPage)) {
+                pagerState.animateScrollToPage(lastAllowedPage)
+            } else {
+                lastAllowedPage = page
+            }
         }
+    }
 
-        protected open fun setUpView(container: ViewGroup) {}
+    BackHandler {
+        if (pagerState.currentPage > 0) gotoPage(pagerState.currentPage - 1) else onCancelled()
+    }
 
-        override fun onDestroyView() {
-            super.onDestroyView()
-            _binding = null
+    IntroPaintedBackground(colors, pagerState) {
+        Column(Modifier.fillMaxSize()) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .weight(1f)
+                    .windowInsetsPadding(insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+            ) { page ->
+                slides[page].content()
+            }
+
+            IntroNavigationBar(
+                currentPage = pagerState.currentPage,
+                lastPage = slides.lastIndex,
+                modifier = Modifier.windowInsetsPadding(
+                    insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                ),
+                onPrevious = { gotoPage(pagerState.currentPage - 1) },
+                onNext = {
+                    val page = pagerState.currentPage
+                    if (canLeave(page)) gotoPage(page + 1) else rejectLeaving(page)
+                },
+                onDone = {
+                    val page = pagerState.currentPage
+                    if (canLeave(page)) onFinished() else rejectLeaving(page)
+                },
+            )
         }
+    }
+}
 
-        @Deprecated(
-            "`defaultBackgroundColor` has been deprecated to support configuration changes",
-            replaceWith = ReplaceWith("defaultBackgroundColorRes")
+@Composable
+private fun IntroPaintedBackground(
+    colors: List<Color>,
+    pagerState: PagerState,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(slideBackgroundColor(colors, pagerState)),
+    ) {
+        content()
+    }
+}
+
+private fun slideBackgroundColor(colors: List<Color>, pagerState: PagerState): Color {
+    val lastIndex = colors.lastIndex
+    if (lastIndex < 0) return Color.Black
+    if (lastIndex == 0) return colors[0]
+    val position = pagerState.currentPage + pagerState.currentPageOffsetFraction
+    val from = floor(position).toInt().coerceIn(0, lastIndex)
+    val to = ceil(position).toInt().coerceIn(0, lastIndex)
+    return lerp(colors[from], colors[to], (position - from).coerceIn(0f, 1f))
+}
+
+@Composable
+private fun IntroNavigationBar(
+    currentPage: Int,
+    lastPage: Int,
+    modifier: Modifier = Modifier,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onDone: () -> Unit,
+) {
+    val lastSlide = currentPage == lastPage
+    Row(
+        modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 64.dp)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (currentPage > 0) {
+            IntroNavigationButton(
+                icon = Icons.AutoMirrored.Default.ArrowBack,
+                description = stringResource(R.string.action_previous),
+                onClick = onPrevious,
+            )
+        } else {
+            Spacer(Modifier.size(48.dp))
+        }
+        IntroIndicator(currentPage, lastPage + 1, Modifier.weight(1f))
+        IntroNavigationButton(
+            icon = if (lastSlide) Icons.Default.Done else Icons.AutoMirrored.Default.ArrowForward,
+            description = stringResource(if (lastSlide) android.R.string.ok else R.string.action_next),
+            onClick = if (lastSlide) onDone else onNext,
         )
-        override val defaultBackgroundColor: Int get() = resources.getColor(defaultBackgroundColorRes, null)
-        override fun setBackgroundColor(backgroundColor: Int) {
-            binding.root.setBackgroundColor(backgroundColor)
+    }
+}
+
+@Composable
+private fun IntroNavigationButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(icon, description, tint = Color.White)
+    }
+}
+
+@Composable
+private fun IntroIndicator(selected: Int, count: Int, modifier: Modifier = Modifier) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(count) { index ->
+            Box(
+                Modifier
+                    .padding(horizontal = 4.dp)
+                    .size(8.dp)
+                    .background(
+                        color = if (index == selected) Color.White else Color.White.copy(alpha = 0.4f),
+                        shape = CircleShape,
+                    ),
+            )
         }
+    }
+}
+
+@Composable
+private fun IntroSlideFrame(
+    @StringRes titleRes: Int,
+    @StringRes descriptionRes: Int,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 32.dp, top = 48.dp, end = 24.dp, bottom = 16.dp),
+    ) {
+        if (titleRes != 0) Text(
+            text = stringResource(titleRes),
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Medium,
+            color = Color.White,
+        )
+        if (descriptionRes != 0) Text(
+            text = stringResource(descriptionRes),
+            modifier = Modifier.padding(top = 8.dp),
+            fontSize = 12.sp,
+            color = Color.White.copy(alpha = 0.7f),
+        )
+        Column(Modifier.padding(top = 16.dp), content = content)
+    }
+}
+
+@Composable
+private fun SimpleIntroSlide(
+    @StringRes descriptionRes: Int,
+    @DrawableRes imageRes: Int,
+    @StringRes titleRes: Int = 0,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val minHeight = maxHeight
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = minHeight)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            if (titleRes != 0) Text(
+                text = stringResource(titleRes),
+                modifier = Modifier.fillMaxWidth(),
+                fontSize = 28.sp,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+            )
+            Image(
+                painter = painterResource(imageRes),
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(top = 32.dp)
+                    .size(160.dp),
+            )
+            Text(
+                text = stringResource(descriptionRes),
+                modifier = Modifier
+                    .padding(top = 32.dp)
+                    .fillMaxWidth(),
+                fontSize = 16.sp,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Stable
+private class PermissionSlideState(val details: List<PermissionDetail>) {
+
+    val permissions: Array<String> get() = details.map { it.permission }.toTypedArray()
+
+    val allRequiredGranted: Boolean get() = details.all { !it.required || isGranted(it.permission) }
+
+    private val grantedPermissions = mutableStateMapOf<String, Boolean>()
+
+    fun isGranted(permission: String): Boolean = grantedPermissions[permission] == true
+
+    fun refresh(context: Context) {
+        for (detail in details) {
+            grantedPermissions[detail.permission] = hasPermission(context, detail.permission)
+        }
+    }
+}
+
+@Composable
+private fun PermissionSlide(state: PermissionSlideState) {
+    val context = LocalContext.current
+    val requestPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        state.refresh(context)
+    }
+    val requestAllPermissions =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            state.refresh(context)
+        }
+
+    IntroSlideFrame(
+        titleRes = R.string.action_grant_permission,
+        descriptionRes = R.string.tips_grant_permission_description,
+    ) {
+        for (detail in state.details) {
+            PermissionItem(
+                detail = detail,
+                granted = state.isGranted(detail.permission),
+                onClick = { requestPermission.launch(detail.permission) },
+            )
+        }
+        Text(
+            text = stringResource(R.string.action_grant_all),
+            modifier = Modifier
+                .padding(top = 16.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(Color.White.copy(alpha = 0.16f))
+                .clickable { requestAllPermissions.launch(state.permissions) }
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            color = Color.White,
+            fontSize = 14.sp,
+        )
+    }
+}
+
+@Composable
+private fun PermissionItem(detail: PermissionDetail, granted: Boolean, onClick: () -> Unit) {
+    val context = LocalContext.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .background(
+                if (granted) Color(MaterialColor.Green._600.asColor) else Color(MaterialColor.Red._600.asColor)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
+        Text(
+            text = Texts.permissionName(context, detail.permission).toString(),
+            fontSize = 15.sp,
+            color = Color.White,
+        )
+        val description = Texts.permissionDescription(context, detail.permission)
+        if (description != null) Text(
+            text = description.toString(),
+            modifier = Modifier.padding(top = 2.dp),
+            fontSize = 13.sp,
+            color = Color.White.copy(alpha = 0.8f),
+        )
+    }
+}
+
+/**
+ * The only place that allows explicit initialization of Datastore Setting
+ */
+@Stable
+private class SettingState {
+
+    var choice: Boolean? by mutableStateOf(null)
+        private set
+
+    fun choose(context: Context, value: Boolean) {
+        choice = value
+        Settings(context)[Keys.checkUpgradeAtStartup].data = value
+    }
+}
+
+@Composable
+private fun SettingSlide(state: SettingState, onImportBackup: () -> Unit) {
+    val context = LocalContext.current
+    IntroSlideFrame(titleRes = R.string.action_settings, descriptionRes = 0) {
+        Text(
+            text = stringResource(R.string.action_check_for_updates),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Medium,
+            color = Color.White,
+        )
+        Text(
+            text = stringResource(R.string.pref_summary_auto_check_for_updates) +
+                    "\n\n" +
+                    stringResource(R.string.pref_summary_auto_check_for_updates_extra_description),
+            modifier = Modifier.padding(top = 8.dp),
+            fontSize = 12.sp,
+            color = Color.White.copy(alpha = 0.7f),
+        )
+        ChoiceItem(R.string.pref_title_auto_check_for_updates, state.choice == true) { state.choose(context, true) }
+        ChoiceItem(R.string.disable, state.choice == false) { state.choose(context, false) }
+
+        Text(
+            text = stringResource(R.string.label_backup),
+            modifier = Modifier.padding(top = 24.dp),
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Medium,
+            color = Color.White,
+        )
+        Text(
+            text = stringResource(R.string.action_import, stringResource(R.string.label_backup)),
+            modifier = Modifier
+                .padding(top = 12.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(Color.White.copy(alpha = 0.16f))
+                .clickable(onClick = onImportBackup)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            color = Color.White,
+            fontSize = 14.sp,
+        )
+    }
+}
+
+@Composable
+private fun ChoiceItem(@StringRes textRes: Int, selected: Boolean, onSelect: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onSelect)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = onSelect,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = Color.White,
+                unselectedColor = Color.White.copy(alpha = 0.6f),
+            ),
+        )
+        Text(
+            text = stringResource(textRes),
+            modifier = Modifier.padding(start = 8.dp),
+            color = Color.White,
+            fontSize = 16.sp,
+        )
     }
 }
