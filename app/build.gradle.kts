@@ -266,7 +266,6 @@ dependencies {
     implementation(libs.licensesdialog)
     implementation(libs.jaudiotagger)
     implementation(libs.observablescrollview)
-    implementation(libs.appIntro)
     implementation(libs.advrecyclerview)
     implementation(libs.recyclerviewFastscroll)
     implementation(libs.composeReorderable)
