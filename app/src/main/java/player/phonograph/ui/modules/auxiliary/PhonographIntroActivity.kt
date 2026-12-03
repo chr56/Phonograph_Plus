@@ -4,10 +4,6 @@
 
 package player.phonograph.ui.modules.auxiliary
 
-import com.github.appintro.AppIntro
-import com.github.appintro.AppIntroFragment
-import com.github.appintro.SlideBackgroundColorHolder
-import com.github.appintro.SlidePolicy
 import com.google.android.material.snackbar.Snackbar
 import lib.activityresultcontract.IRequestMultiplePermission
 import lib.activityresultcontract.IRequestPermission
@@ -21,6 +17,10 @@ import player.phonograph.R
 import player.phonograph.databinding.FragmentIntroBinding
 import player.phonograph.databinding.FragmentIntroSlideSettingBinding
 import player.phonograph.databinding.ItemSimpleBinding
+import player.phonograph.foundation.intro.IntroActivity
+import player.phonograph.foundation.intro.IntroSlideBackgroundColorHolder
+import player.phonograph.foundation.intro.IntroSlidePolicy
+import player.phonograph.foundation.intro.StandardIntroSlide
 import player.phonograph.foundation.permission.PermissionDetail
 import player.phonograph.foundation.permission.hasPermission
 import player.phonograph.foundation.permission.necessaryPermissions
@@ -35,17 +35,12 @@ import player.phonograph.ui.resource.Texts
 import util.theme.materials.MaterialColor
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.AppCompatButton
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.setMargins
-import androidx.core.view.updateLayoutParams
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build.VERSION.SDK_INT
-import android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -54,7 +49,6 @@ import android.view.View.GONE
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.ViewGroup.MarginLayoutParams
 import android.widget.LinearLayout
 import android.widget.Toast
 import android.widget.Toast.LENGTH_LONG
@@ -62,30 +56,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.FileInputStream
 
-class PhonographIntroActivity : AppIntro(),
+class PhonographIntroActivity : IntroActivity(),
                                 IOpenFileStorageAccessible,
                                 IRequestPermission,
                                 IRequestMultiplePermission {
-
-    private fun config() {
-        isWizardMode = true
-        showStatusBar(true)
-        if (SDK_INT >= VANILLA_ICE_CREAM) {
-            ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { view, windowInsets ->
-                val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-                view.findViewById<View>(android.R.id.content)?.updateLayoutParams<MarginLayoutParams> {
-                    topMargin = insets.top
-                    bottomMargin = insets.bottom
-                    leftMargin = insets.left
-                    rightMargin = insets.right
-                }
-                windowInsets
-            }
-        }
-        setStatusBarColorRes(MaterialColor.Black._1000.asResource)
-        setNavBarColorRes(MaterialColor.Black._1000.asResource)
-        isColorTransitionsEnabled = true
-    }
 
     override val openFileStorageAccessDelegate: OpenFileStorageAccessDelegate = OpenFileStorageAccessDelegate()
     override val requestPermissionDelegate: RequestPermissionDelegate = RequestPermissionDelegate()
@@ -94,17 +68,18 @@ class PhonographIntroActivity : AppIntro(),
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        config()
+        isWizardMode = true
+        isColorTransitionsEnabled = true
         registerActivityResultLauncherDelegate(
             openFileStorageAccessDelegate, requestPermissionDelegate, requestMultiplePermissionsDelegate
         )
 
         addSlide(
-            AppIntroFragment.createInstance(
-                title = getString(R.string.app_name),
-                description = getString(R.string.tips_welcome_to_phonograph),
-                imageDrawable = R.drawable.icon_web,
-                backgroundColorRes = MaterialColor.Blue._900.asResource
+            StandardIntroSlide.newInstance(
+                title = R.string.app_name,
+                description = R.string.tips_welcome_to_phonograph,
+                image = R.drawable.icon_web,
+                background = MaterialColor.Blue._900.asResource
             )
         )
 
@@ -117,29 +92,27 @@ class PhonographIntroActivity : AppIntro(),
         )
 
         addSlide(
-            AppIntroFragment.createInstance(
-                description = getString(R.string.state_completed),
-                imageDrawable = R.drawable.icon_web,
-                backgroundColorRes = MaterialColor.Green._800.asResource
+            StandardIntroSlide.newInstance(
+                description = R.string.state_completed,
+                image = R.drawable.icon_web,
+                background = MaterialColor.Green._800.asResource
             )
         )
 
     }
 
-    override fun onSkipPressed(currentFragment: Fragment?) {
-        super.onSkipPressed(currentFragment)
+    override fun onIntroCancelled() {
         PrerequisiteSettings.instance(this).introShown = false
         finish()
     }
 
-    override fun onDonePressed(currentFragment: Fragment?) {
-        super.onDonePressed(currentFragment)
+    override fun onIntroFinished() {
         startActivity(MainActivity.launchingIntent(this))
         PrerequisiteSettings.instance(this).introShown = true
         finish()
     }
 
-    class PermissionSlideFragment : EmptySlideFragment(), SlidePolicy {
+    class PermissionSlideFragment : EmptySlideFragment(), IntroSlidePolicy {
 
         override val titleRes: Int get() = R.string.action_grant_permission
         override val descriptionRes: Int get() = R.string.tips_grant_permission_description
@@ -238,17 +211,17 @@ class PhonographIntroActivity : AppIntro(),
                 return true
             }
 
-        override fun onUserIllegallyRequestedNextPage() {
+        override fun onPolicyRejected() {
         }
 
-        override val defaultBackgroundColorRes: Int get() = MaterialColor.Yellow._900.asResource
+        override val backgroundColorRes: Int get() = MaterialColor.Yellow._900.asResource
 
         companion object {
             fun newInstance(): PermissionSlideFragment = PermissionSlideFragment()
         }
     }
 
-    class SettingSlideFragment : EmptySlideFragment(), SlidePolicy {
+    class SettingSlideFragment : EmptySlideFragment(), IntroSlidePolicy {
 
         override val titleRes: Int get() = R.string.action_settings
         override val descriptionRes: Int get() = -1
@@ -304,12 +277,12 @@ class PhonographIntroActivity : AppIntro(),
         override val isPolicyRespected: Boolean
             get() = contentBinding.checkUpgradeChoose.checkedRadioButtonId != -1
 
-        override fun onUserIllegallyRequestedNextPage() {
+        override fun onPolicyRejected() {
             Toast.makeText(requireContext(), R.string.tips_choose_at_least_one, Toast.LENGTH_SHORT)
                 .show()
         }
 
-        override val defaultBackgroundColorRes: Int get() = MaterialColor.DeepPurple._800.asResource
+        override val backgroundColorRes: Int get() = MaterialColor.DeepPurple._800.asResource
 
         companion object {
             fun newInstance(): SettingSlideFragment = SettingSlideFragment()
@@ -319,7 +292,7 @@ class PhonographIntroActivity : AppIntro(),
     /**
      * basic fragment of a slide, with title and description, no content
      */
-    abstract class EmptySlideFragment : Fragment(), SlideBackgroundColorHolder {
+    abstract class EmptySlideFragment : Fragment(), IntroSlideBackgroundColorHolder {
 
 
         @get:StringRes
@@ -352,13 +325,5 @@ class PhonographIntroActivity : AppIntro(),
             _binding = null
         }
 
-        @Deprecated(
-            "`defaultBackgroundColor` has been deprecated to support configuration changes",
-            replaceWith = ReplaceWith("defaultBackgroundColorRes")
-        )
-        override val defaultBackgroundColor: Int get() = resources.getColor(defaultBackgroundColorRes, null)
-        override fun setBackgroundColor(backgroundColor: Int) {
-            binding.root.setBackgroundColor(backgroundColor)
-        }
     }
 }

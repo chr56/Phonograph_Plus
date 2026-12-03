@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.RecyclerView
@@ -58,6 +59,10 @@ open class IntroActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         super.onCreate(savedInstanceState)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
         setContentView(R.layout.activity_intro)
 
         root = findViewById(R.id.intro_root)
@@ -104,6 +109,10 @@ open class IntroActivity : AppCompatActivity() {
         }
 
         viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageScrollStateChanged(state: Int) {
+                if (state == ViewPager2.SCROLL_STATE_IDLE) forwardAuthorized = false
+            }
+
             override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {
                 if (isColorTransitionsEnabled) updateBackground(position, positionOffset)
             }
@@ -209,6 +218,7 @@ open class IntroActivity : AppCompatActivity() {
                         if (forward && !checked && abs(deltaX) > touchSlop && abs(deltaX) > abs(deltaY)) {
                             checked = true
                             blocked = !canLeaveSlide(currentPosition)
+                            forwardAuthorized = !blocked
                         }
                     }
                 }
