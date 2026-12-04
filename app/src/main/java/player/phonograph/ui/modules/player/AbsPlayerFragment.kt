@@ -515,9 +515,9 @@ abstract class AbsPlayerFragment :
                 updateToolbarVisibility(container, it, animated = isResumed)
             }
         }
-        observe(lyricsViewModel.lyricsInfo) { lyricsInfo ->
-            MusicPlayerRemote.replaceLyrics(lyricsInfo?.activatedLyrics as? LrcLyrics)
-            lyricsMenuItem?.isVisible = !lyricsInfo.isNullOrEmpty()
+        observe(lyricsViewModel.loaded) { lyricsInfo ->
+            MusicPlayerRemote.replaceLyrics(lyricsInfo?.preferred() as? LrcLyrics)
+            lyricsMenuItem?.isVisible = !lyricsInfo?.all.isNullOrEmpty()
         }
         observe(panelViewModel.colorChange) { (oldColor, newColor) ->
             onColorChanged(oldColor, newColor)

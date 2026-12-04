@@ -5,11 +5,11 @@
 package player.phonograph.ui.modules.player
 
 import player.phonograph.foundation.permission.StoragePermissionChecker
+import player.phonograph.mechanism.lyrics.LoadedLyrics
 import player.phonograph.mechanism.lyrics.LyricsLoader
 import player.phonograph.model.Song
 import player.phonograph.model.lyrics.ILyrics
 import player.phonograph.model.lyrics.LYRICS_ALIGN_CENTER
-import player.phonograph.model.lyrics.LyricsInfo
 import player.phonograph.model.lyrics.LyricsSource
 import player.phonograph.settings.Keys
 import player.phonograph.settings.Settings
@@ -19,41 +19,43 @@ import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import java.io.File
 
 class LyricsViewModel : ViewModel() {
 
-    private var _lyricsInfo: MutableStateFlow<LyricsInfo?> = MutableStateFlow(null)
-    val lyricsInfo get() = _lyricsInfo.asStateFlow()
+    private var _loaded: MutableStateFlow<LoadedLyrics?> = MutableStateFlow(null)
+    val loaded get() = _loaded.asStateFlow()
 
-    val hasLyrics get() = !_lyricsInfo.value.isNullOrEmpty()
+    val hasLyrics get() = !_loaded.value?.all.isNullOrEmpty()
 
-    private suspend fun replace(lyricsInfo: LyricsInfo?) {
-        _lyricsInfo.emit(lyricsInfo)
+    private suspend fun replace(lyricsInfo: LoadedLyrics?) {
+        _loaded.emit(lyricsInfo)
     }
 
     private suspend fun activate(lyrics: ILyrics) {
-        val existed = this@LyricsViewModel.lyricsInfo.value
-        val info = if (existed != null) LyricsInfo.withActivated(existed, lyrics) else LyricsInfo(listOf(lyrics), 0)
-        _lyricsInfo.emit(info)
+        val existed = this@LyricsViewModel.loaded.value
+        val info =
+            if (existed != null) LoadedLyrics.withActivated(existed, lyrics) else LoadedLyrics(listOf(lyrics), 0)
+        _loaded.emit(info)
     }
 
     private suspend fun activate(position: Int) {
-        val existed = this@LyricsViewModel.lyricsInfo.value
+        val existed = this@LyricsViewModel.loaded.value
         if (existed != null)
-            _lyricsInfo.emit(LyricsInfo.withActivated(existed, position))
+            _loaded.emit(LoadedLyrics.withActivated(existed, position))
     }
 
     private suspend fun append(lyrics: ILyrics) {
-        delay(1000)
-        val existed = this@LyricsViewModel.lyricsInfo.value
-        val info = if (existed != null) LyricsInfo.withAppended(existed, lyrics) else LyricsInfo(listOf(lyrics), 0)
-        _lyricsInfo.emit(info)
+        yield()
+        val existed = this@LyricsViewModel.loaded.value
+        val info =
+            if (existed != null) LoadedLyrics.withAppended(existed, lyrics) else LoadedLyrics(listOf(lyrics), 0)
+        _loaded.emit(info)
     }
 
     private var loadLyricsJob: Job? = null

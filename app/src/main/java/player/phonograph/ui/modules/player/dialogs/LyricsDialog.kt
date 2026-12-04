@@ -12,11 +12,11 @@ import player.phonograph.databinding.DialogLyricsBinding
 import player.phonograph.foundation.error.warning
 import player.phonograph.foundation.lyricsTimestamp
 import player.phonograph.mechanism.lyrics.ActualTextLyrics
+import player.phonograph.mechanism.lyrics.LoadedLyrics
 import player.phonograph.model.lyrics.DEFAULT_LYRICS_TITLE
 import player.phonograph.model.lyrics.ILyrics
 import player.phonograph.model.lyrics.ISyncLyrics
 import player.phonograph.model.lyrics.LrcLyrics
-import player.phonograph.model.lyrics.LyricsInfo
 import player.phonograph.service.MusicPlayerRemote
 import player.phonograph.settings.Keys
 import player.phonograph.settings.Settings
@@ -82,7 +82,7 @@ class LyricsDialog : DialogFragment() {
         binding.ok.setOnClickListener { requireDialog().dismiss() }
         binding.viewStub.setOnClickListener { requireDialog().dismiss() }
 
-        val lyricsInfo: LyricsInfo? = viewModel.lyricsInfo.value
+        val lyricsInfo: LoadedLyrics? = viewModel.loaded.value
         if (lyricsInfo == null) {
             dismissNow()
             return
@@ -94,7 +94,7 @@ class LyricsDialog : DialogFragment() {
 
         setupFollowing(lyricsInfo)
 
-        observe(viewLifecycleOwner.lifecycle, viewModel.lyricsInfo) { info ->
+        observe(viewLifecycleOwner.lifecycle, viewModel.loaded) { info ->
             withContext(Dispatchers.Main) {
                 updateTitle(info)
                 updateChips(info)
@@ -126,12 +126,12 @@ class LyricsDialog : DialogFragment() {
 
 
     private var chipSelected: Chip? = null
-    private fun updateChips(info: LyricsInfo?) {
+    private fun updateChips(info: LoadedLyrics?) {
         binding.types.removeAllViews()
         binding.types.isSingleSelection = true
         if (info == null) return
-        for ((index, lyrics) in info.withIndex()) {
-            val requireCheck = info.isActive(index)
+        for ((index, lyrics) in info.all.withIndex()) {
+            val requireCheck = index == info.activated
             val chip = createChip(
                 Texts.lyricsSource(resources, lyrics.source), index, requireCheck, 0, this::onChipClicked
             )
@@ -181,14 +181,14 @@ class LyricsDialog : DialogFragment() {
         chip.chipBackgroundColor = chipBackgroundColor(true)
         chip.setTextColor(chipTextColor(true))
 
-        val lyricsInfo = viewModel.lyricsInfo.value ?: return
+        val lyricsInfo = viewModel.loaded.value ?: return
         lifecycleScope.launch {
             viewModel.activateLyrics(lyricsInfo[index])
         }
     }
 
-    private fun updateTitle(info: LyricsInfo?) {
-        val activated = info?.activatedLyrics
+    private fun updateTitle(info: LoadedLyrics?) {
+        val activated = info?.preferred()
         binding.title.text = activated?.title ?: DEFAULT_LYRICS_TITLE
     }
 
@@ -216,10 +216,10 @@ class LyricsDialog : DialogFragment() {
     //region RecycleView
     private lateinit var lyricsAdapter: LyricsAdapter
     private lateinit var linearLayoutManager: LinearLayoutManager
-    private fun setupRecycleView(lyricsInfo: LyricsInfo) {
+    private fun setupRecycleView(lyricsInfo: LoadedLyrics) {
         val context = requireContext()
-        val lyrics =
-            lyricsInfo.activatedLyrics ?: lyricsInfo.getOrElse(0) { ActualTextLyrics.from("NOT FOUND!?") }
+        val lyrics = lyricsInfo.preferred() ?: lyricsInfo.all.firstOrNull()
+        ?: ActualTextLyrics.from("NOT FOUND!?")
         linearLayoutManager = LinearLayoutManager(requireActivity(), RecyclerView.VERTICAL, false)
         lyricsAdapter = LyricsAdapter(
             context,
@@ -240,8 +240,8 @@ class LyricsDialog : DialogFragment() {
         }
     }
 
-    private fun updateRecycleView(info: LyricsInfo?) {
-        val activated = info?.activatedLyrics
+    private fun updateRecycleView(info: LoadedLyrics?) {
+        val activated = info?.preferred()
         if (activated != null) {
             binding.recyclerViewLyrics.visibility = View.VISIBLE
             lyricsAdapter.update(activated)
@@ -254,7 +254,7 @@ class LyricsDialog : DialogFragment() {
 
     //region Scroll
 
-    private fun setupFollowing(info: LyricsInfo?) {
+    private fun setupFollowing(info: LoadedLyrics?) {
         binding.lyricsFollowing.apply {
             buttonTintList = ColorStateList(
                 arrayOf(
@@ -271,7 +271,7 @@ class LyricsDialog : DialogFragment() {
             )
             setOnCheckedChangeListener { button: CompoundButton, newValue: Boolean ->
                 viewModel.updateRequireLyricsFollowing(
-                    if (info?.activatedLyrics is LrcLyrics) {
+                    if (info?.preferred() is LrcLyrics) {
                         newValue
                     } else {
                         // text lyrics can not follow
@@ -286,7 +286,7 @@ class LyricsDialog : DialogFragment() {
 
     private val progressUpdateDelegate = MusicProgressUpdateDelegate(::onUpdateProgress, 500, 1000)
     private fun onUpdateProgress(progress: Int, total: Int) {
-        val lyrics = viewModel.lyricsInfo.value?.activatedLyrics
+        val lyrics = viewModel.loaded.value?.preferred()
         val lrcLyrics = lyrics as? LrcLyrics ?: return
         val position = lrcLyrics.getLineNumber(progress)
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {

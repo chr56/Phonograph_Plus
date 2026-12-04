@@ -158,7 +158,7 @@ class PlayerAlbumCoverFragment : AbsMusicServiceFragment() {
                 }
             }
         }
-        observe(lyricsViewModel.lyricsInfo, coroutineContext = Dispatchers.IO) {
+        observe(lyricsViewModel.loaded, coroutineContext = Dispatchers.IO) {
             if (lyricsViewModel.showSynchronizedLyrics.value) {
                 resetLyricsLayout()
             } else {
@@ -233,7 +233,7 @@ class PlayerAlbumCoverFragment : AbsMusicServiceFragment() {
     }
 
     private suspend fun updateLyrics(progress: Int) {
-        val lyrics = lyricsViewModel.lyricsInfo.value?.activatedLyrics
+        val lyrics = lyricsViewModel.loaded.value?.preferred()
         if (lyrics != null && lyrics is LrcLyrics) {
             lifecycle.withResumed {
                 binding.playerLyrics.apply {

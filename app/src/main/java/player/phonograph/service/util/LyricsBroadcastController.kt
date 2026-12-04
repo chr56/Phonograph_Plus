@@ -50,7 +50,7 @@ class LyricsBroadcastController {
     private suspend fun search(context: Context, song: Song): LrcLyrics? {
         val file = File(song.data)
         return if (StoragePermissionChecker.hasStorageReadPermission(context) && file.exists()) {
-            LyricsLoader.search(file, song.title).firstLrcLyrics()
+            LyricsLoader.search(file, song.title).findFirst<LrcLyrics>()
         } else {
             null
         }

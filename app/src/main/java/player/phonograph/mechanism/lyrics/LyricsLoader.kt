@@ -9,7 +9,6 @@ import player.phonograph.foundation.file.stripExtension
 import player.phonograph.mechanism.metadata.read.JAudioTaggerExtractor
 import player.phonograph.model.lyrics.ILyrics
 import player.phonograph.model.lyrics.LrcLyrics
-import player.phonograph.model.lyrics.LyricsInfo
 import player.phonograph.model.lyrics.LyricsSource
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +30,7 @@ object LyricsLoader {
     /**
      * Search lyrics for [songFile]
      */
-    suspend fun search(songFile: File, songTitle: String): LyricsInfo {
+    suspend fun search(songFile: File, songTitle: String): LoadedLyrics {
         // embedded
         val embedded = withContext(Dispatchers.IO) {
             val errors = mutableListOf<Throwable>()
@@ -70,7 +69,7 @@ object LyricsLoader {
         val activated: Int = all.indexOfFirst { it is LrcLyrics }
 
         // end of fetching
-        return LyricsInfo(all, activated)
+        return LoadedLyrics(all, activated)
     }
 
     private fun collectErrorMessages(path: String, errors: List<Throwable>): String? {
