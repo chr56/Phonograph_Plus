@@ -107,7 +107,6 @@ class LyricsDialog : DialogFragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        chipSelected = null
         _viewBinding = null
     }
 
@@ -121,29 +120,27 @@ class LyricsDialog : DialogFragment() {
 
     //region Chip & Title
 
-
-    private var chipSelected: Chip? = null
     private fun updateChips(info: LoadedLyrics?) {
-        chipSelected = null
         binding.types.removeAllViews()
         binding.types.isSingleSelection = true
+        binding.types.isSelectionRequired = true
         if (info == null) return
         for ((index, lyrics) in info.all.withIndex()) {
             val requireCheck = index == info.activated
-            val chip = createChip(
-                Texts.lyricsSource(resources, lyrics.source), index, requireCheck, 0, this::onChipClicked
+            binding.types.addView(
+                createChip(
+                    Texts.lyricsSource(resources, lyrics.source),
+                    index, requireCheck, 0,
+                    this::onChipClicked
+                )
             )
-            binding.types.addView(chip)
-            if (requireCheck) chipSelected = chip
         }
         binding.types.addView(
             createChip(
                 getString(R.string.action_load),
-                -1,
-                false,
-                R.drawable.ic_add_white_24dp
-            ) { _, _ -> manualLoadLyrics() })
-        // binding.types.isSelectionRequired = true
+                -1, false, R.drawable.ic_add_white_24dp,
+            ) { manualLoadLyrics() }
+        )
     }
 
 
@@ -152,15 +149,15 @@ class LyricsDialog : DialogFragment() {
         index: Int,
         checked: Boolean = false,
         iconRes: Int = 0,
-        callback: (Chip, Int) -> Unit,
+        callback: (Int) -> Unit,
     ) = Chip(requireContext()).apply {
         text = label
+        isCheckable = index >= 0
+        isCheckedIconVisible = false
         isChecked = checked
-        setTextColor(chipTextColor(checked))
-        chipBackgroundColor = chipBackgroundColor(checked)
-        setOnClickListener {
-            callback(it as Chip, index)
-        }
+        setTextColor(chipTextColor())
+        chipBackgroundColor = chipBackgroundColor()
+        setOnClickListener { callback(index) }
         if (iconRes != 0) {
             chipIcon = getTintedDrawable(
                 iconRes, textColorOn(
@@ -171,14 +168,7 @@ class LyricsDialog : DialogFragment() {
         }
     }
 
-    private fun onChipClicked(chip: Chip, index: Int) {
-
-        chipSelected?.chipBackgroundColor = chipBackgroundColor(false)
-        chipSelected?.setTextColor(chipTextColor(false))
-        chipSelected = chip
-        chip.chipBackgroundColor = chipBackgroundColor(true)
-        chip.setTextColor(chipTextColor(true))
-
+    private fun onChipClicked(index: Int) {
         val lyricsInfo = viewModel.loaded.value ?: return
         lifecycleScope.launch {
             viewModel.activateLyrics(lyricsInfo[index])
@@ -363,13 +353,14 @@ class LyricsDialog : DialogFragment() {
 
     //region Theme & Color
 
-    private fun chipBackgroundColor(checked: Boolean) = ColorStateList.valueOf(
-        if (checked) primaryColor() else themeFooterColor(requireContext())
+    private fun chipBackgroundColor() = ColorStateList(
+        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+        intArrayOf(primaryColor(), themeFooterColor(requireContext()))
     )
 
-    private fun chipTextColor(checked: Boolean) = ColorStateList.valueOf(
-        if (checked) textColorOn(requireContext(), primaryColor())
-        else textColorOn(requireContext(), themeFooterColor(requireContext()))
+    private fun chipTextColor() = ColorStateList(
+        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+        intArrayOf(textColorOn(requireContext(), primaryColor()), textColorOn(requireContext(), themeFooterColor(requireContext())))
     )
 
     //endregion
