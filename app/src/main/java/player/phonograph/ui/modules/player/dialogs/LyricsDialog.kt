@@ -1,5 +1,5 @@
 /*
- *  Copyright (c) 2022~2025 chr_56
+ *  Copyright (c) 2022~2026 chr_56
  */
 
 package player.phonograph.ui.modules.player.dialogs
@@ -29,10 +29,10 @@ import player.phonograph.ui.theme.textColorOn
 import player.phonograph.ui.theme.themeFooterColor
 import player.phonograph.ui.util.applyLargeDialog
 import player.phonograph.ui.util.observe
+import androidx.core.view.isEmpty
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSmoothScroller
@@ -45,14 +45,11 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.CompoundButton
 import android.widget.TextView
 import kotlin.math.abs
 import kotlin.math.max
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.regex.Pattern
 
 /**
@@ -92,16 +89,15 @@ class LyricsDialog : DialogFragment() {
         updateTitle(lyricsInfo)
         setupRecycleView(lyricsInfo)
 
-        setupFollowing(lyricsInfo)
+        setupFollowing()
 
         observe(viewLifecycleOwner.lifecycle, viewModel.loaded) { info ->
-            withContext(Dispatchers.Main) {
-                updateTitle(info)
-                updateChips(info)
-                updateRecycleView(info)
-                lastHighlightPosition = -1
-                lastScrolledPosition = RecyclerView.NO_POSITION
-            }
+            updateTitle(info)
+            updateChips(info)
+            updateRecycleView(info)
+            binding.lyricsFollowing.isEnabled = info?.preferred() is LrcLyrics
+            lastHighlightPosition = -1
+            lastScrolledPosition = RecyclerView.NO_POSITION
         }
         observe(viewLifecycleOwner.lifecycle, viewModel.requireLyricsFollowing) { following ->
             binding.lyricsFollowing.isChecked = following
@@ -111,6 +107,7 @@ class LyricsDialog : DialogFragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        chipSelected = null
         _viewBinding = null
     }
 
@@ -127,6 +124,7 @@ class LyricsDialog : DialogFragment() {
 
     private var chipSelected: Chip? = null
     private fun updateChips(info: LoadedLyrics?) {
+        chipSelected = null
         binding.types.removeAllViews()
         binding.types.isSingleSelection = true
         if (info == null) return
@@ -202,9 +200,8 @@ class LyricsDialog : DialogFragment() {
         if (accessor != null) {
             accessor.openFileStorageAccessDelegate.launch(OpenDocumentContract.Config(arrayOf("*/*"))) { uri ->
                 if (uri == null) return@launch
-                CoroutineScope(Dispatchers.IO).launch {
-                    val lyricsViewModel = ViewModelProvider(activity)[LyricsViewModel::class.java]
-                    lyricsViewModel.appendLyricsFrom(activity, uri)
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+                    viewModel.appendLyricsFrom(activity, uri)
                 }
             }
         } else {
@@ -254,8 +251,9 @@ class LyricsDialog : DialogFragment() {
 
     //region Scroll
 
-    private fun setupFollowing(info: LoadedLyrics?) {
+    private fun setupFollowing() {
         binding.lyricsFollowing.apply {
+            isEnabled = viewModel.loaded.value?.preferred() is LrcLyrics
             buttonTintList = ColorStateList(
                 arrayOf(
                     intArrayOf(android.R.attr.state_enabled, android.R.attr.state_checked),
@@ -269,16 +267,11 @@ class LyricsDialog : DialogFragment() {
                     themeFooterColor(requireContext()),
                 )
             )
-            setOnCheckedChangeListener { button: CompoundButton, newValue: Boolean ->
-                viewModel.updateRequireLyricsFollowing(
-                    if (info?.preferred() is LrcLyrics) {
-                        newValue
-                    } else {
-                        // text lyrics can not follow
-                        button.isChecked = false
-                        false
-                    }
-                )
+            setOnCheckedChangeListener { button, value ->
+                val canFollow = viewModel.loaded.value?.preferred() is LrcLyrics
+                val actual = canFollow && value
+                if (button.isChecked != actual) button.isChecked = actual
+                viewModel.updateRequireLyricsFollowing(actual)
             }
         }
     }
@@ -330,7 +323,7 @@ class LyricsDialog : DialogFragment() {
         // Progress is updated periodically; scroll only once when the current line changes.
         if (position < 0 || position == lastScrolledPosition) return
         // Wait until the list has been laid out, then retry on the next progress update.
-        if (binding.recyclerViewLyrics.childCount == 0) return
+        if (binding.recyclerViewLyrics.isEmpty()) return
         try {
             lastScrolledPosition = position
             val scroller = LyricsSmoothScroller(requireContext()).apply { targetPosition = position }
@@ -396,8 +389,22 @@ private class LyricsAdapter(
         notifyDataSetChanged()
     }
 
-    class ViewHolder private constructor(itemView: View, val settings: DisplaySettings) :
-            RecyclerView.ViewHolder(itemView) {
+    override fun getItemCount(): Int = lyric.lyricsLineCount
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder = ViewHolder.inflate(context, parent)
+
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        val lyric = lyric
+
+        val text = lyric[position] ?: ""
+        val timestamp = if (lyric is ISyncLyrics) lyric.getTimestamp(position) else -1
+        val displayTimestamp = lyric is ISyncLyrics && settings.enableTimestamp
+        val fontSize = settings.fontSize
+
+        holder.bind(text, timestamp, displayTimestamp, fontSize, dismiss)
+    }
+
+    class ViewHolder private constructor(itemView: View) : RecyclerView.ViewHolder(itemView) {
 
         val textLine: TextView = itemView.findViewById(R.id.dialog_lyrics_line)
         val textTime: TextView = itemView.findViewById(R.id.dialog_lyrics_times)
@@ -405,19 +412,18 @@ private class LyricsAdapter(
         var isHighlighted: Boolean = false
             private set
 
-        fun bindImpl(line: String, showTimestamp: Boolean, timestamp: Int, dismiss: (() -> Unit)?) {
-
-            // parse line feed
-            val actual = StringBuffer()
-            line.split(Pattern.compile("\\\\[nNrR]")).forEach {
-                actual.append(it).appendLine()
-            }
-
+        fun bind(
+            text: String,
+            timestamp: Int,
+            displayTimestamp: Boolean,
+            fontSize: Float,
+            dismiss: (() -> Unit)?,
+        ) {
             // Text Line
-            textLine.text = actual.trim().toString()
-            textLine.typeface = Typeface.DEFAULT
             isHighlighted = false
-            textLine.textSize = settings.fontSize
+            textLine.text = splitLineBreaker(text)
+            textLine.typeface = Typeface.DEFAULT
+            textLine.textSize = fontSize
             textLine.setOnLongClickListener {
                 if (timestamp >= 0) {
                     MusicPlayerRemote.seekTo(timestamp)
@@ -427,21 +433,15 @@ private class LyricsAdapter(
             }
 
             // Text Timestamp
-            if (showTimestamp) {
+            if (displayTimestamp) {
                 textTime.text = lyricsTimestamp(timestamp)
                 textTime.typeface = Typeface.DEFAULT
-                textTime.textSize = max(settings.fontSize - 4, 6f)
+                textTime.textSize = max(fontSize - 4, 6f)
                 textTime.visibility = View.VISIBLE
             } else {
                 textTime.visibility = View.GONE
             }
         }
-
-        fun bind(line: String, dismiss: (() -> Unit)?) =
-            bindImpl(line, false, -1, dismiss)
-
-        fun bind(line: String, timestamp: Int, dismiss: (() -> Unit)?) =
-            bindImpl(line, settings.enableTimestamp, timestamp, dismiss)
 
         fun highlight(highlight: Boolean) {
             isHighlighted = highlight
@@ -450,8 +450,14 @@ private class LyricsAdapter(
         }
 
         companion object {
-            fun inflate(context: Context, parent: ViewGroup, settings: DisplaySettings) =
-                ViewHolder(LayoutInflater.from(context).inflate(R.layout.item_lyrics, parent, false), settings)
+            fun inflate(context: Context, parent: ViewGroup) =
+                ViewHolder(LayoutInflater.from(context).inflate(R.layout.item_lyrics, parent, false))
+
+            private val LINE_BREAK_PATTERN = Pattern.compile("""\\[nNrR]""")
+            private fun splitLineBreaker(text: String): String {
+                if ('\\' !in text) return text.trim()
+                return LINE_BREAK_PATTERN.matcher(text).replaceAll("\n").trim()
+            }
         }
     }
 
@@ -470,17 +476,5 @@ private class LyricsAdapter(
             }
         }
     }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder =
-        ViewHolder.inflate(context, parent, settings)
-
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        when (val lyric = lyric) {
-            is ISyncLyrics -> holder.bind(lyric[position] ?: "", lyric.getTimestamp(position), dismiss)
-            else           -> holder.bind(lyric[position] ?: "", dismiss)
-        }
-    }
-
-    override fun getItemCount(): Int = lyric.lyricsLineCount
 
 }
