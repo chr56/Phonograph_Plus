@@ -71,6 +71,7 @@ import android.os.Bundle
 import android.widget.Toast
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -200,31 +201,37 @@ private class IntroSlide(
     val content: @Composable () -> Unit,
 )
 
-@Composable
-private fun IntroWizard(
-    slides: List<IntroSlide>,
-    onCancelled: () -> Unit,
-    onFinished: () -> Unit,
+@Stable
+private class IntroPageState(
+    val pagerState: PagerState,
+    private val scope: CoroutineScope,
+    private val slides: State<List<IntroSlide>>,
+    private val onCancelled: State<() -> Unit>,
+    private val onFinished: State<() -> Unit>,
 ) {
-    if (slides.isEmpty()) return
+    val currentPage: Int get() = pagerState.currentPage
+    val lastPage: Int get() = slides.value.lastIndex
 
-    val currentSlides by rememberUpdatedState(slides)
-    val pagerState = rememberPagerState { slides.size }
-    val scope = rememberCoroutineScope()
-    val colors = slides.map { colorResource(it.backgroundColorRes) }
-    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    private var lastAllowedPage = pagerState.currentPage
 
-    fun gotoPage(page: Int) {
-        scope.launch { pagerState.animateScrollToPage(page.coerceIn(0, currentSlides.lastIndex)) }
+    fun previous() = gotoPage(currentPage - 1)
+
+    fun next() {
+        val page = currentPage
+        if (canLeave(page)) gotoPage(page + 1) else rejectLeaving(page)
     }
 
-    fun canLeave(page: Int): Boolean = currentSlides.getOrNull(page)?.policy?.isRespected?.invoke() ?: true
-    fun rejectLeaving(page: Int) = currentSlides.getOrNull(page)?.policy?.onRejected?.invoke() ?: Unit
+    fun back() {
+        if (currentPage > 0) previous() else onCancelled.value()
+    }
 
-    var lastAllowedPage by remember { mutableIntStateOf(pagerState.currentPage) }
+    fun done() {
+        val page = currentPage
+        if (canLeave(page)) onFinished.value() else rejectLeaving(page)
+    }
 
-    // guard swiping forward from a slide whose policy is not respected
-    LaunchedEffect(pagerState) {
+    suspend fun observeSwipes() {
+        // guard swiping forward from a slide whose policy is not respected
         snapshotFlow { pagerState.settledPage }.collect { page ->
             if ((page > lastAllowedPage) && !canLeave(lastAllowedPage)) {
                 pagerState.animateScrollToPage(lastAllowedPage)
@@ -234,14 +241,50 @@ private fun IntroWizard(
         }
     }
 
-    BackHandler {
-        if (pagerState.currentPage > 0) gotoPage(pagerState.currentPage - 1) else onCancelled()
+    private fun gotoPage(page: Int) {
+        scope.launch { pagerState.animateScrollToPage(page.coerceIn(0, lastPage)) }
     }
 
-    IntroPaintedBackground(colors, pagerState) {
+    private fun canLeave(page: Int): Boolean = slides.value.getOrNull(page)?.policy?.isRespected?.invoke() ?: true
+    private fun rejectLeaving(page: Int) = slides.value.getOrNull(page)?.policy?.onRejected?.invoke() ?: Unit
+}
+
+@Composable
+private fun rememberIntroPageState(
+    slides: List<IntroSlide>,
+    onCancelled: () -> Unit,
+    onFinished: () -> Unit,
+): IntroPageState {
+    val currentSlides = rememberUpdatedState(slides)
+    val currentOnCancelled = rememberUpdatedState(onCancelled)
+    val currentOnFinished = rememberUpdatedState(onFinished)
+    val pagerState = rememberPagerState { slides.size }
+    val scope = rememberCoroutineScope()
+    val state = remember(pagerState, scope) {
+        IntroPageState(pagerState, scope, currentSlides, currentOnCancelled, currentOnFinished)
+    }
+    LaunchedEffect(state) { state.observeSwipes() }
+    return state
+}
+
+@Composable
+private fun IntroWizard(
+    slides: List<IntroSlide>,
+    onCancelled: () -> Unit,
+    onFinished: () -> Unit,
+) {
+    if (slides.isEmpty()) return
+
+    val state = rememberIntroPageState(slides, onCancelled, onFinished)
+    val colors = slides.map { colorResource(it.backgroundColorRes) }
+    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+    BackHandler(onBack = state::back)
+
+    IntroPaintedBackground(colors, state.pagerState) {
         Column(Modifier.fillMaxSize()) {
             HorizontalPager(
-                state = pagerState,
+                state = state.pagerState,
                 modifier = Modifier
                     .weight(1f)
                     .windowInsetsPadding(insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
@@ -250,20 +293,14 @@ private fun IntroWizard(
             }
 
             IntroNavigationBar(
-                currentPage = pagerState.currentPage,
-                lastPage = slides.lastIndex,
+                currentPage = state.currentPage,
+                lastPage = state.lastPage,
                 modifier = Modifier.windowInsetsPadding(
                     insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                 ),
-                onPrevious = { gotoPage(pagerState.currentPage - 1) },
-                onNext = {
-                    val page = pagerState.currentPage
-                    if (canLeave(page)) gotoPage(page + 1) else rejectLeaving(page)
-                },
-                onDone = {
-                    val page = pagerState.currentPage
-                    if (canLeave(page)) onFinished() else rejectLeaving(page)
-                },
+                onPrevious = state::previous,
+                onNext = state::next,
+                onDone = state::done,
             )
         }
     }
