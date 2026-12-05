@@ -315,7 +315,7 @@ private class DeletionExecutor(context: Context) {
     private fun deleteLyrics(songs: List<Song>): List<List<String>> =
         songs.mapNotNull { song ->
             val file = File(song.data)
-            val preciseFiles = LyricsLoader.searchExternalPreciseLyricsFiles(file)
+            val preciseFiles = LyricsLoader.searchExternalLyrics(file, exactly = true, fuzzy = false).keys
             val fails = mutableListOf<String>()
             preciseFiles.forEach {
                 if (!it.delete()) fails.add(it.name)
