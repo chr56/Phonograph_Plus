@@ -10,6 +10,7 @@ import player.phonograph.settings.Settings
 import player.phonograph.settings.SettingsObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.coroutineScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import android.content.Context
@@ -45,25 +46,13 @@ class MainDrawerViewModel : ViewModel() {
 
 
     fun observeSettings(context: Context, lifecycle: Lifecycle) {
-        SettingsObserver(context, viewModelScope).apply {
-            collect(Keys.homeTabConfig, Dispatchers.IO) {
-                lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                    _pages.value = it
-                }
-            }
-            collect(Keys.rememberLastTab, Dispatchers.IO) {
-                lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                    _rememberLastTab.value = it
-                }
-            }
-            collect(Keys.lastPage, Dispatchers.IO) {
-                lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                    _lastPage.value = it
-                }
-            }
-            collect(Keys.fixedTabLayout, Dispatchers.IO) {
-                lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
-                    _fixedTabLayout.value = it
+        lifecycle.coroutineScope.launch {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.CREATED) {
+                SettingsObserver(context, this).apply {
+                    collect(Keys.homeTabConfig, Dispatchers.IO) { _pages.value = it }
+                    collect(Keys.rememberLastTab, Dispatchers.IO) { _rememberLastTab.value = it }
+                    collect(Keys.lastPage, Dispatchers.IO) { _lastPage.value = it }
+                    collect(Keys.fixedTabLayout, Dispatchers.IO) { _fixedTabLayout.value = it }
                 }
             }
         }
