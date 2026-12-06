@@ -42,7 +42,7 @@ import android.support.v4.media.MediaBrowserCompat
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -87,7 +87,7 @@ class MusicService :
 
     override fun onCreate() {
 
-        _coroutineScope = CoroutineScope(Dispatchers.IO)
+        _coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         super.onCreate()
 
         // controller
@@ -151,7 +151,7 @@ class MusicService :
 
     override fun onDestroy() {
         isDestroyed = true
-        cancelSettingsObservation()
+        coroutineScope.cancel()
         mediaSessionController.mediaSession.isActive = false
         playNotificationManager.onDestroy(this)
         mediaSessionController.onDestroy(this)
@@ -165,7 +165,6 @@ class MusicService :
             post(MSG_SAVE_QUEUE)
             post(MSG_SAVE_CFG)
         }
-        coroutineScope.cancel()
         _coroutineScope = null
         sendBroadcast(Intent("player.phonograph.PHONOGRAPH_MUSIC_SERVICE_DESTROYED"))
         super.onDestroy()
@@ -188,33 +187,26 @@ class MusicService :
 
     private val songPlayCountHelper = SongPlayCountHelper()
 
-    private val _jobs = mutableListOf<Job>()
-
     private fun observeSettings() {
         val settingsObserver = SettingsObserver(this, coroutineScope)
-        _jobs += settingsObserver.collect(Keys.broadcastCurrentPlayerState) { value ->
+        settingsObserver.collect(Keys.broadcastCurrentPlayerState) { value ->
             broadcastCurrentPlayerState = value
         }
-        _jobs += settingsObserver.collect(Keys.alwaysUseMediaSessionToDisplayCover) { alwaysUseMediaSessionToDisplayCover ->
+        settingsObserver.collect(Keys.alwaysUseMediaSessionToDisplayCover) { alwaysUseMediaSessionToDisplayCover ->
             couldPutCover = SDK_INT >= VERSION_SET_COVER_USING_METADATA || alwaysUseMediaSessionToDisplayCover
         }
-        _jobs += settingsObserver.collect(Keys.seekJumpInterval) { interval ->
+        settingsObserver.collect(Keys.seekJumpInterval) { interval ->
             seekJumpInterval = (interval * 1000).toInt()
         }
-        _jobs += settingsObserver.collect(Keys.stopOnTaskRemoved) { value ->
+        settingsObserver.collect(Keys.stopOnTaskRemoved) { value ->
             stopOnTaskRemoved = value
         }
-        _jobs += settingsObserver.collect(Keys.enableHistory) { value ->
+        settingsObserver.collect(Keys.enableHistory) { value ->
             enableHistory = value
         }
-        _jobs += settingsObserver.collect(Keys.enableLyrics) { value ->
+        settingsObserver.collect(Keys.enableLyrics) { value ->
             controller.enableLyrics = value
         }
-    }
-
-    private fun cancelSettingsObservation() {
-        for (job in _jobs) job.cancel()
-        _jobs.clear()
     }
     //endregion
 

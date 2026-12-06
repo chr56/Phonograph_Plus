@@ -6,6 +6,7 @@ package player.phonograph.settings
 
 import android.content.Context
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -16,12 +17,12 @@ import kotlinx.coroutines.launch
 
 class SettingsObserver(
     context: Context,
-    private val coroutineScope: CoroutineScope = CoroutineScope(Dispatchers.IO),
+    private val coroutineScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
     private val settings: Settings = Settings(context),
 ) {
     fun <T> collect(
         key: PreferenceKey<T>,
-        coroutineContext: CoroutineContext = SupervisorJob(),
+        coroutineContext: CoroutineContext = EmptyCoroutineContext,
         collector: FlowCollector<T>,
     ): Job = coroutineScope.launch(coroutineContext) {
         settings[key].flow.distinctUntilChanged().collect(collector)
