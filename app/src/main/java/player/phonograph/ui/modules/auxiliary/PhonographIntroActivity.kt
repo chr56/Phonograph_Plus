@@ -66,6 +66,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.lifecycleScope
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
@@ -80,7 +81,11 @@ import java.io.FileInputStream
 // todo: use a standalone package for Intro, and split into files
 class PhonographIntroActivity : ComposeActivity() {
 
+    private var isFirstRun: Boolean = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        isFirstRun = intent.getBooleanExtra(EXTRA_IS_FIRST_INTRO, false)
+
         super.onCreate(savedInstanceState)
 
         // do not use `SystemBarsControllerDelegate`, it relies on Settings
@@ -98,12 +103,20 @@ class PhonographIntroActivity : ComposeActivity() {
     }
 
     private fun onIntroCancelled() {
-        PrerequisiteSettings.instance(this).introShown = false
+        if (isFirstRun) PrerequisiteSettings.instance(this).introShown = false
         finish()
     }
 
     private fun onIntroFinished() {
-        startActivity(MainActivity.launchingIntent(this))
+        if (!isFirstRun) {
+            finish()
+            return
+        }
+        startActivity(
+            MainActivity.launchingIntent(
+                this, Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            )
+        )
         PrerequisiteSettings.instance(this).introShown = true
         finish()
     }
@@ -124,6 +137,15 @@ class PhonographIntroActivity : ComposeActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        private const val EXTRA_IS_FIRST_INTRO = "is_first_intro"
+
+        fun launchingIntent(context: Context, isFirstIntro: Boolean): Intent =
+            Intent(context, PhonographIntroActivity::class.java).apply {
+                putExtra(EXTRA_IS_FIRST_INTRO, isFirstIntro)
+            }
     }
 
 }

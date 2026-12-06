@@ -130,7 +130,7 @@ class AboutActivity : ThemeActivity() {
         }
 
         supportLayout.intro.setOnClickListener {
-            startActivity(Intent(this, PhonographIntroActivity::class.java))
+            startActivity(PhonographIntroActivity.launchingIntent(this, isFirstIntro = false))
         }
         supportLayout.reportBugs.setOnClickListener {
             ReportIssueDialog().show(supportFragmentManager, "REPORT_ISSUE")

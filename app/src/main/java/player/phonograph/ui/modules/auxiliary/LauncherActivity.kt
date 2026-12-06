@@ -19,7 +19,7 @@ class LauncherActivity : Activity() {
     }
 
     private fun gotoIntro() {
-        startActivity(Intent(this, PhonographIntroActivity::class.java))
+        startActivity(PhonographIntroActivity.launchingIntent(this, isFirstIntro = true))
         finish()
     }
 
