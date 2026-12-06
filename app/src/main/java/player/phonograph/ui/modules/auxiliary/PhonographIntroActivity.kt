@@ -18,9 +18,11 @@ import player.phonograph.ui.modules.backup.BackupImportDialog
 import player.phonograph.ui.modules.main.MainActivity
 import player.phonograph.ui.resource.Texts
 import util.theme.materials.MaterialColor
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
@@ -51,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
@@ -61,12 +64,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.lifecycleScope
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
@@ -86,19 +89,27 @@ class PhonographIntroActivity : ComposeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         isFirstRun = intent.getBooleanExtra(EXTRA_IS_FIRST_INTRO, false)
 
+        // do not use `SystemBarsControllerDelegate`, it relies on Settings; todo: make SystemBarsControllerDelegate setting-free
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
-
-        // do not use `SystemBarsControllerDelegate`, it relies on Settings
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
-        }
 
         setContent {
             IntroContent(
-                onCancelled = ::onIntroCancelled, onFinished = ::onIntroFinished, importBackups = ::importBackups
+                onCancelled = ::onIntroCancelled,
+                onFinished = ::onIntroFinished,
+                importBackups = ::importBackups,
+                onSystemBarIconChange = ::updateSystemBarIcon,
             )
+        }
+    }
+
+    private fun updateSystemBarIcon(useDarkIcons: Boolean) {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = useDarkIcons
+            isAppearanceLightNavigationBars = useDarkIcons
         }
     }
 
@@ -151,7 +162,12 @@ class PhonographIntroActivity : ComposeActivity() {
 }
 
 @Composable
-private fun IntroContent(onCancelled: () -> Unit, onFinished: () -> Unit, importBackups: (Uri?) -> Unit) {
+private fun IntroContent(
+    onCancelled: () -> Unit,
+    onFinished: () -> Unit,
+    importBackups: (Uri?) -> Unit,
+    onSystemBarIconChange: (Boolean) -> Unit,
+) {
     val context = LocalContext.current
 
     val settingState = remember { SettingState() }
@@ -208,6 +224,7 @@ private fun IntroContent(onCancelled: () -> Unit, onFinished: () -> Unit, import
         ),
         onCancelled = onCancelled,
         onFinished = onFinished,
+        onSystemBarIconChange = onSystemBarIconChange,
     )
 }
 
@@ -294,12 +311,17 @@ private fun IntroWizard(
     slides: List<IntroSlide>,
     onCancelled: () -> Unit,
     onFinished: () -> Unit,
+    onSystemBarIconChange: (Boolean) -> Unit,
 ) {
     if (slides.isEmpty()) return
 
     val state = rememberIntroPageState(slides, onCancelled, onFinished)
     val colors = slides.map { colorResource(it.backgroundColorRes) }
+    val backgroundColor = slideBackgroundColor(colors, state.pagerState)
+    val useDarkIcons = backgroundColor.prefersDarkSystemBarIcons()
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+
+    LaunchedEffect(useDarkIcons) { onSystemBarIconChange(useDarkIcons) }
 
     BackHandler(onBack = state::back)
 
@@ -351,6 +373,13 @@ private fun slideBackgroundColor(colors: List<Color>, pagerState: PagerState): C
     val from = floor(position).toInt().coerceIn(0, lastIndex)
     val to = ceil(position).toInt().coerceIn(0, lastIndex)
     return lerp(colors[from], colors[to], (position - from).coerceIn(0f, 1f))
+}
+
+private fun Color.prefersDarkSystemBarIcons(): Boolean {
+    val backgroundLuminance = luminance()
+    val whiteContrast = 1.05f / (backgroundLuminance + 0.05f)
+    val blackContrast = (backgroundLuminance + 0.05f) / 0.05f
+    return blackContrast > whiteContrast
 }
 
 @Composable
