@@ -2,6 +2,34 @@
     "versions": [
         {
             "channel": "preview",
+            "versionName": "2.0.3-dev2",
+            "versionCode": 20002,
+            "date": 1796568000,
+            "link": [
+                {
+                    "name": "Github Release (Website)",
+                    "uri": "https://github.com/chr56/Phonograph_Plus/releases/tag/preview_2.0.3-dev2"
+                },
+                {
+                    "name": "Github Release Modern Variant APK (File Download Link)",
+                    "uri": "https://github.com/chr56/Phonograph_Plus/releases/download/preview_2.0.3-dev2/PhonographPlus_2.0.3-dev2_ModernPreviewRelease.apk"
+                },
+                {
+                    "name": "Github Release Modern Intermediate Variant APK (File Download Link)",
+                    "uri": "https://github.com/chr56/Phonograph_Plus/releases/download/preview_2.0.3-dev2/PhonographPlus_2.0.3-dev2_ModernPreviewIntermediateRelease.apk"
+                },
+                {
+                    "name": "Github Release Legacy Variant APK (File Download Link)",
+                    "uri": "https://github.com/chr56/Phonograph_Plus/releases/download/preview_2.0.3-dev2/PhonographPlus_2.0.3-dev2_LegacyPreviewRelease.apk"
+                }
+            ],
+            "releaseNote": {
+                "zh-cn": "<ol><li>改进 LRC 格式歌词的识别与解析</li><li>优化 更流畅且居中的歌词对话框自动滚动</li><li>优化 应用介绍页设计并完整支持沉浸</li></ol>",
+                "en": "<ol><li>Improve: LRC lyrics detection and parsing</li><li>Improve: smoother and centered Lyrics Dialog auto-scroll</li><li>Improve: App Intro design with edge-to-edge support</li></ol>"
+            }
+        },
+        {
+            "channel": "preview",
             "versionName": "2.0.3-dev1",
             "versionCode": 20002,
             "date": 1795500000,
