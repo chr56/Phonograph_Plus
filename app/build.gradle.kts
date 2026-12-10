@@ -36,8 +36,8 @@ android {
         targetSdk = 36
 
         applicationId = "player.phonograph.plus"
-        versionCode = 20002
-        versionName = "2.0.3-dev2"
+        versionCode = 20003
+        versionName = "2.0.3"
 
         proguardFiles(File("proguard-rules-base.pro"), File("proguard-rules-app.pro"))
 
