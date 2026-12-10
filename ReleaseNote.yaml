@@ -1,7 +1,7 @@
-version: "2.0.3-dev2"
-channel: "PREVIEW"
-versionCode: 20002
-timestamp: 1796568000
+version: "2.0.3"
+channel: "STABLE"
+versionCode: 20003
+timestamp: 1796890000
 
 warning:
   en: |
@@ -12,14 +12,28 @@ warning:
 notes:
   en:
     items:
+      - "Fix: crash when shuffling an empty list"
+      - "Fix: service occasionally fails to stop and exit"
+      - "Fix: sleep timer occasionally fails to stop playback"
+      - "Improve: option to delete files with their playing queue items"
+      - "Improve: rescan the playlist when entering Playlist Detail"
       - "Improve: LRC lyrics detection and parsing"
       - "Improve: smoother and centered Lyrics Dialog auto-scroll"
       - "Improve: App Intro design with edge-to-edge support"
+      - "Modify: mute unnecessary error notifications"
+      - "Development: build with AGP 9.4.1, build with SDK 37.1, update dependencies"
   zh:
     items:
+      - "修复 对空列表进行随机播放时发生崩溃"
+      - "修复 服务偶尔无法正常停止并退出"
+      - "修复 睡眠定时器偶尔未能停止播放"
+      - "改进 支持删除文件时连同对应播放队列中条目一并删除"
+      - "改进 进入播放列表详情时扫描检查一次播放列表"
       - "改进 LRC 格式歌词的识别与解析"
-      - "优化 更流畅且居中的歌词对话框自动滚动"
-      - "优化 应用介绍页设计并完整支持沉浸"
+      - "改进 更流畅且居中的歌词对话框自动滚动"
+      - "改进 应用介绍页设计并完整支持沉浸"
+      - "修改 屏蔽不必要的错误通知"
+      - "开发 使用 AGP 9.4.1 构建, 使用 SDK 37.1 构建, 更新依赖"
 
 previousVersion: "2.0.2"
 previousChannel: "STABLE"

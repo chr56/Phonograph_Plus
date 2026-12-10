@@ -1,0 +1,9 @@
+<b>2.0.3(20003) 2026.12.10</b>
+- Fix: crash when shuffling an empty list
+- Fix: service occasionally fails to stop and exit
+- Fix: sleep timer occasionally fails to stop playback
+- Improve: option to delete files with their playing queue items
+- Improve: rescan the playlist when entering Playlist Detail
+- Improve: LRC lyrics detection and parsing
+- Improve: smoother and centered Lyrics Dialog auto-scroll
+...(Visit project homepage to see full changelogs)
