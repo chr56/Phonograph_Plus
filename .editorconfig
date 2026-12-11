@@ -1,0 +1,20 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_size = 4
+indent_style = space
+max_line_length = 135
+insert_final_newline = false
+trim_trailing_whitespace = true
+ij_visual_guides = 130
+ij_wrap_on_typing = false
+
+[*.md]
+max_line_length = 145
+trim_trailing_whitespace = false
+
+[*.{yml,yaml}]
+indent_size = 2
+max_line_length = 185
