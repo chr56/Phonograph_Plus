@@ -44,6 +44,8 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
 import android.os.Build.VERSION.SDK_INT
+import android.os.Handler
+import android.os.Looper
 import android.text.TextUtils
 import android.util.Log
 import android.view.View
@@ -139,6 +141,7 @@ class PlayingNotificationManager : ServiceComponent {
     }
 
     override fun onDestroy(musicService: MusicService) {
+        (implementation as? MediaStyleNotification)?.invalidateCoverLoad()
         request?.dispose()
         removeNotification()
         created = false
@@ -160,7 +163,27 @@ class PlayingNotificationManager : ServiceComponent {
     private var lastSong: Song? = null
     private var lastServiceStatus: MusicServiceStatus? = null
 
+    /**
+     * Coalesce rapid update requests (e.g. fast track skipping) so only the latest state is
+     * posted. Posting per skipped track can hit the system notification enqueue rate limit.
+     */
     fun updateNotification(song: Song?, status: MusicServiceStatus, force: Boolean = false) {
+        if (song != lastSong) {
+            (implementation as? MediaStyleNotification)?.invalidateCoverLoad()
+        }
+        pendingNotificationUpdate?.let { notificationUpdateHandler.removeCallbacks(it) }
+        pendingForceUpdate = pendingForceUpdate || force
+        val update = Runnable {
+            pendingNotificationUpdate = null
+            val forceNow = pendingForceUpdate
+            pendingForceUpdate = false
+            updateNotificationNow(song, status, forceNow)
+        }
+        pendingNotificationUpdate = update
+        notificationUpdateHandler.postDelayed(update, NOTIFICATION_UPDATE_DEBOUNCE_MS)
+    }
+
+    private fun updateNotificationNow(song: Song?, status: MusicServiceStatus, force: Boolean) {
         if (song != null) {
             if (force || song != lastSong || status != lastServiceStatus) {
                 val actions = actionsConfig ?: settingsObserver.blocking(Keys.notificationActions)
@@ -190,20 +213,19 @@ class PlayingNotificationManager : ServiceComponent {
             }
         }
         when (persistent) {
-            true  -> {
-                notificationManager.notify(NOTIFICATION_ID, notification)
-                service.startForeground(NOTIFICATION_ID, notification)
-            }
+            true  -> service.startForeground(NOTIFICATION_ID, notification)
 
             false -> {
                 if (service.isDestroyed) {
                     // service stopped
                     removeNotification()
                 } else {
-                    notificationManager.notify(NOTIFICATION_ID, notification)
                     when (service.playerState) {
                         PLAYING, PAUSED    -> service.startForeground(NOTIFICATION_ID, notification)
-                        STOPPED, PREPARING -> service.stopForeground(STOP_FOREGROUND_DETACH)
+                        STOPPED, PREPARING -> {
+                            notificationManager.notify(NOTIFICATION_ID, notification)
+                            service.stopForeground(STOP_FOREGROUND_DETACH)
+                        }
                     }
                 }
             }
@@ -216,6 +238,9 @@ class PlayingNotificationManager : ServiceComponent {
 
     @Synchronized
     private fun removeNotification() {
+        pendingNotificationUpdate?.let { notificationUpdateHandler.removeCallbacks(it) }
+        pendingNotificationUpdate = null
+        pendingForceUpdate = false
         service.stopForeground(STOP_FOREGROUND_REMOVE)
         notificationManager.cancel(NOTIFICATION_ID)
     }
@@ -230,6 +255,10 @@ class PlayingNotificationManager : ServiceComponent {
     /** Disposable ImageRequest for Cover Art **/
     private var request: Disposable? = null
 
+    private val notificationUpdateHandler = Handler(Looper.getMainLooper())
+    private var pendingNotificationUpdate: Runnable? = null
+    private var pendingForceUpdate: Boolean = false
+
     /**
      * Modern Notification with [MediaStyle], requiring API 24
      */
@@ -241,6 +270,12 @@ class PlayingNotificationManager : ServiceComponent {
         private var cachedSong: Song? = null
         private var cachedBitmap: Bitmap? = null
         private var cachedPaletteColor: Int = -1
+        private var loadGeneration: Int = 0
+
+        fun invalidateCoverLoad() {
+            loadGeneration++
+            request?.dispose()
+        }
 
         override fun update(song: Song, status: MusicServiceStatus, config: NotificationActionsConfig) {
             val notificationBuilder = prepareNotification(
@@ -257,15 +292,37 @@ class PlayingNotificationManager : ServiceComponent {
             val useLargeIcon = SDK_INT < VERSION_SET_COVER_USING_METADATA ||
                     useNotificationLargeIconOnAndroid11Plus
 
-            if (useLargeIcon && cachedSong == song) {
-                prepareNotificationImages(notificationBuilder, cachedBitmap, cachedPaletteColor)
+            val cachedEntry =
+                if (useLargeIcon && cachedSong != song) service.coverLoader.getCacheEntry(song.id) else null
+
+            if (useLargeIcon) {
+                when {
+                    cachedSong == song -> prepareNotificationImages(
+                        notificationBuilder,
+                        cachedBitmap,
+                        cachedPaletteColor,
+                    )
+
+                    cachedEntry != null -> {
+                        prepareNotificationImages(
+                            notificationBuilder,
+                            cachedEntry.bitmap,
+                            cachedEntry.paletteColor,
+                        )
+                        this.cachedSong = song
+                        this.cachedBitmap = cachedEntry.bitmap
+                        this.cachedPaletteColor = cachedEntry.paletteColor
+                    }
+                }
             }
 
             postNotification(notificationBuilder.build())
 
             request?.dispose()
+            val generation = ++loadGeneration
             if (useLargeIcon && cachedSong != song) {
-                request = service.coverLoader.load(song) { bitmap: Bitmap?, paletteColor: Int ->
+                request = service.coverLoader.load(song) load@{ bitmap: Bitmap?, paletteColor: Int ->
+                    if (generation != loadGeneration) return@load
                     if (bitmap != null) {
                         prepareNotificationImages(notificationBuilder, bitmap, paletteColor)
                         postNotification(notificationBuilder.build())
@@ -621,6 +678,7 @@ class PlayingNotificationManager : ServiceComponent {
     companion object {
         private const val NOTIFICATION_CHANNEL_ID = "playing_notification"
         private const val NOTIFICATION_ID = 1
+        private const val NOTIFICATION_UPDATE_DEBOUNCE_MS = 250L
 
         const val VERSION_SET_COVER_USING_METADATA = Build.VERSION_CODES.R
     }

@@ -66,6 +66,7 @@ class CoverLoader(private val context: Context) {
     }
 
     fun getCache(songId: Long) = cache[songId]?.bitmap
+    fun getCacheEntry(songId: Long): PaletteBitmap? = cache[songId]
 
     /**
      * size correct size
