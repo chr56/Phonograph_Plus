@@ -43,11 +43,14 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
+import android.os.Build.VERSION.SDK_INT
 import android.text.TextUtils
 import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.Toast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 
 class PlayingNotificationManager : ServiceComponent {
@@ -62,6 +65,7 @@ class PlayingNotificationManager : ServiceComponent {
 
     private var classicNotification: Boolean = false
     private var coloredNotification: Boolean = true
+    private var useNotificationLargeIconOnAndroid11Plus: Boolean = false
 
     private var actionsConfig: NotificationActionsConfig? = null
 
@@ -93,6 +97,8 @@ class PlayingNotificationManager : ServiceComponent {
         }
 
         settingsObserver = SettingsObserver(service, service.coroutineScope)
+        useNotificationLargeIconOnAndroid11Plus =
+            settingsObserver.blocking(Keys.useNotificationLargeIconOnAndroid11Plus)
 
         settingsObserver.collect(Keys.classicNotification) { value ->
             classicNotification = value
@@ -100,6 +106,21 @@ class PlayingNotificationManager : ServiceComponent {
         }
         settingsObserver.collect(Keys.coloredNotification) { value ->
             coloredNotification = value
+        }
+        settingsObserver.collect(Keys.useNotificationLargeIconOnAndroid11Plus) { value ->
+            service.coroutineScope.launch(Dispatchers.Main) {
+                val changed = useNotificationLargeIconOnAndroid11Plus != value
+                useNotificationLargeIconOnAndroid11Plus = value
+                if (changed && SDK_INT >= VERSION_SET_COVER_USING_METADATA &&
+                    created && lastSong != null && implementation is MediaStyleNotification
+                ) {
+                    updateNotification(
+                        service.queueManager.currentSong,
+                        service.statusForNotification,
+                        force = true
+                    )
+                }
+            }
         }
         settingsObserver.collect(Keys.notificationActions) { config ->
             actionsConfig = config
@@ -139,9 +160,9 @@ class PlayingNotificationManager : ServiceComponent {
     private var lastSong: Song? = null
     private var lastServiceStatus: MusicServiceStatus? = null
 
-    fun updateNotification(song: Song?, status: MusicServiceStatus) {
+    fun updateNotification(song: Song?, status: MusicServiceStatus, force: Boolean = false) {
         if (song != null) {
-            if (song != lastSong || status != lastServiceStatus) {
+            if (force || song != lastSong || status != lastServiceStatus) {
                 val actions = actionsConfig ?: settingsObserver.blocking(Keys.notificationActions)
                 // Only update notification for actual changes
                 lastSong = song
@@ -231,16 +252,19 @@ class PlayingNotificationManager : ServiceComponent {
                 status = status,
             )
 
-            // Always set the artwork as the notification large icon as well. AOSP reads it from
-            // the MediaSession metadata on API 30+, but some OEM system UIs only use largeIcon.
-            if (cachedSong == song) {
+            // AOSP reads the artwork from MediaSession metadata on API 30+, but some OEM
+            // system UIs only use the notification large icon.
+            val useLargeIcon = SDK_INT < VERSION_SET_COVER_USING_METADATA ||
+                    useNotificationLargeIconOnAndroid11Plus
+
+            if (useLargeIcon && cachedSong == song) {
                 prepareNotificationImages(notificationBuilder, cachedBitmap, cachedPaletteColor)
             }
 
             postNotification(notificationBuilder.build())
 
             request?.dispose()
-            if (cachedSong != song) {
+            if (useLargeIcon && cachedSong != song) {
                 request = service.coverLoader.load(song) { bitmap: Bitmap?, paletteColor: Int ->
                     if (bitmap != null) {
                         prepareNotificationImages(notificationBuilder, bitmap, paletteColor)
