@@ -531,6 +531,8 @@
     <string name="msg_notification_is_disabled">通知已被關閉！</string>
     <string name="pref_title_always_use_media_session_to_display_cover">總是使用 Media Session 顯示圖片</string>
     <string name="pref_summary_always_use_media_session_to_display_cover">總是使用 Media Session 向系統提供圖片，用於通知等</string>
+    <string name="pref_title_use_notification_large_icon_on_android_11_plus">Android 11 以上同時使用通知大圖示</string>
+    <string name="pref_summary_use_notification_large_icon_on_android_11_plus">部分 OEM 系統介面只讀取通知大圖示而不讀取 Media Session 封面。如果媒體通知不顯示專輯封面，可開啟此選項。</string>
     <string name="label_single_item">單項</string>
     <string name="label_multiple_items">多項</string>
     <string name="pref_title_external_play_request">從外部播放時的預設操作</string>
