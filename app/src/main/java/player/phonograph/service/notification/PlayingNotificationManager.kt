@@ -20,7 +20,7 @@ import player.phonograph.service.MusicService
 import player.phonograph.service.ServiceComponent
 import player.phonograph.settings.Keys
 import player.phonograph.settings.SettingsObserver
-import player.phonograph.ui.modules.main.MainActivity
+import player.phonograph.ui.modules.auxiliary.NotificationSplashActivity
 import player.phonograph.ui.resource.Icons
 import player.phonograph.ui.resource.Texts
 import player.phonograph.ui.theme.getTintedDrawable
@@ -576,13 +576,15 @@ class PlayingNotificationManager : ServiceComponent {
         )
 
     /**
-     * PendingIntent to launch MainActivity
+     * PendingIntent to bring the application to foreground
      */
     private val clickPendingIntent: PendingIntent
         get() = PendingIntent.getActivity(
             service,
             0,
-            MainActivity.launchingIntent(service, Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            NotificationSplashActivity.launchingIntent(
+                service, Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION
+            ),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 

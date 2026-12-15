@@ -58,6 +58,11 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".ui.modules.auxiliary.NotificationSplashActivity"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay" />
+        <activity
             android:name=".ui.modules.auxiliary.StarterActivity"
             android:excludeFromRecents="true"
             android:exported="true"
