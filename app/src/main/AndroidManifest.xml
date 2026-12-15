@@ -132,6 +132,12 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".ui.modules.upgrade.UpgradeActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Phonograph.TransparentActivity" />
+        <activity
             android:name=".ui.modules.auxiliary.PhonographIntroActivity"
             android:exported="true"
             android:label="@string/label_intro"
