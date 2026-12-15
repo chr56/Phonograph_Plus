@@ -9,17 +9,14 @@ import player.phonograph.foundation.concurrent.coroutineToast
 import player.phonograph.foundation.error.warning
 import player.phonograph.mechanism.UpdateChecker
 import player.phonograph.repo.mediastore.MediaStoreSongsActions
-import player.phonograph.ui.modules.main.MainActivity
-import player.phonograph.ui.modules.upgrade.UpgradeInfoDialog
+import player.phonograph.ui.modules.upgrade.UpgradeActivity
 import player.phonograph.ui.theme.tintButtons
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentActivity
 import android.app.Dialog
 import android.content.DialogInterface
-import android.content.Intent
 import android.os.Bundle
-import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -79,10 +76,8 @@ class DebugDialog : DialogFragment() {
             CoroutineScope(Dispatchers.Unconfined).launch {
                 val activity = hostActivity.get() ?: return@launch
                 val versionCatalog = UpdateChecker.downloadVersionCatalog() ?: return@launch
-                try {
-                    UpgradeInfoDialog.create(versionCatalog).show(activity.supportFragmentManager, "DebugDialog")
-                } catch (e: IllegalStateException) {
-                    Log.e("CheckUpdateCallback", e.message.orEmpty())
+                withContext(Dispatchers.Main) {
+                    activity.startActivity(UpgradeActivity.launchingIntent(activity, versionCatalog))
                 }
                 if (!UpdateChecker.checkUpgradable(versionCatalog, force = true)) {
                     coroutineToast(activity, "Not upgradable!")
@@ -96,15 +91,7 @@ class DebugDialog : DialogFragment() {
                 val context = App.instance
                 val versionCatalog = UpdateChecker.downloadVersionCatalog()
                 if (versionCatalog != null) {
-                    UpdateChecker.sendNotification(
-                        context,
-                        versionCatalog,
-                        MainActivity.launchingIntent(
-                            context,
-                            versionCatalog,
-                            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        )
-                    )
+                    UpdateChecker.sendNotification(context, versionCatalog)
                     if (!UpdateChecker.checkUpgradable(versionCatalog, force = true)) {
                         coroutineToast(context, "Not upgradable!")
                     } else {

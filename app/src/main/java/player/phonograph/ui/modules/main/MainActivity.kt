@@ -11,7 +11,6 @@ import player.phonograph.R
 import player.phonograph.databinding.ActivityMainContentBinding
 import player.phonograph.databinding.ActivityMainDrawerBinding
 import player.phonograph.debug
-import player.phonograph.foundation.compat.parcelableExtra
 import player.phonograph.foundation.content.PackageMetadata
 import player.phonograph.foundation.error.warning
 import player.phonograph.logMetrics
@@ -20,8 +19,6 @@ import player.phonograph.mechanism.UpdateChecker
 import player.phonograph.mechanism.coil.loadImage
 import player.phonograph.model.Song
 import player.phonograph.model.pages.PagesConfig
-import player.phonograph.model.ui.PanelAction
-import player.phonograph.model.version.VersionCatalog
 import player.phonograph.settings.Keys
 import player.phonograph.settings.PrerequisiteSettings
 import player.phonograph.settings.Settings
@@ -29,7 +26,6 @@ import player.phonograph.ui.modules.auxiliary.ChangelogDialog
 import player.phonograph.ui.modules.explorer.PathSelectorContractTool
 import player.phonograph.ui.modules.explorer.PathSelectorRequester
 import player.phonograph.ui.modules.panel.AbsSlidingMusicPanelActivity
-import player.phonograph.ui.modules.upgrade.UpgradeInfoDialog
 import player.phonograph.ui.resource.infoString
 import player.phonograph.ui.theme.ThemeSettingsDelegate.accentColor
 import player.phonograph.ui.theme.textColorPrimary
@@ -49,8 +45,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.widget.ImageView
@@ -107,12 +101,6 @@ class MainActivity : AbsSlidingMusicPanelActivity(),
             }
         }
 
-
-        if (intent.getBooleanExtra(UPGRADABLE, false)) {
-            Handler(Looper.getMainLooper()).postDelayed(
-                { showUpgradeDialog(intent.parcelableExtra(VERSION_INFO) as? VersionCatalog) }, 900
-            )
-        }
 
         lifecycleScope.launch(Dispatchers.Default) { latelySetup() }
         debug { logMetrics("MainActivity.onCreate()") }
@@ -232,15 +220,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(),
             val versionCatalog = UpdateChecker.downloadVersionCatalog() ?: return@launch
             val upgradable = UpdateChecker.checkUpgradable(versionCatalog, force = true)
             if (upgradable) {
-                UpdateChecker.sendNotification(
-                    this@MainActivity,
-                    versionCatalog,
-                    launchingIntent(
-                        this@MainActivity,
-                        versionCatalog,
-                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    )
-                )
+                UpdateChecker.sendNotification(this@MainActivity, versionCatalog)
             }
             Settings(this@MainActivity)[Keys.lastCheckUpgradeTimeStamp].data = System.currentTimeMillis()
         }
@@ -254,13 +234,6 @@ class MainActivity : AbsSlidingMusicPanelActivity(),
             ChangelogDialog.create().show(supportFragmentManager, "CHANGE_LOG_DIALOG")
         }
     }
-
-    private fun showUpgradeDialog(versionCatalog: VersionCatalog?) {
-        versionCatalog?.let {
-            UpgradeInfoDialog.create(versionCatalog).show(supportFragmentManager, "UpgradeDialog")
-        }
-    }
-
 
     /**
      * do some non-immediate work here
@@ -294,19 +267,10 @@ class MainActivity : AbsSlidingMusicPanelActivity(),
 
     companion object {
         private const val TAG = "MainActivity"
-        private const val VERSION_INFO = "versionInfo"
-        private const val UPGRADABLE = "upgradable"
 
         fun launchingIntent(context: Context, flags: Int = 0): Intent =
             Intent(context, MainActivity::class.java).apply {
                 if (flags != 0) this.flags = flags
-            }
-
-        fun launchingIntent(context: Context, versionCatalog: VersionCatalog, flags: Int = 0): Intent =
-            Intent(context, MainActivity::class.java).apply {
-                if (flags != 0) this.flags = flags
-                this.putExtra(UPGRADABLE, true)
-                this.putExtra(VERSION_INFO, versionCatalog)
             }
     }
 

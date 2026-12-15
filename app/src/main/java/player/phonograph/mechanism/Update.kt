@@ -16,8 +16,8 @@ import player.phonograph.foundation.notification.Notifications
 import player.phonograph.model.version.VersionCatalog
 import player.phonograph.settings.Keys
 import player.phonograph.settings.Settings
+import player.phonograph.ui.modules.upgrade.UpgradeActivity
 import android.content.Context
-import android.content.Intent
 import android.util.Log
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
@@ -171,7 +171,6 @@ object UpdateChecker {
     fun sendNotification(
         context: Context,
         catalog: VersionCatalog,
-        handlerIntent: Intent,
     ) {
         val version =
             catalog.versions.filter { it.channel == CURRENT_RELEASE_CHANNEL.lowercase() }.maxByOrNull { it.versionCode } ?: return
@@ -180,7 +179,7 @@ object UpdateChecker {
         val note = version.releaseNote.parsed(context.resources)
 
         Notifications.Upgrade.post(
-            context, title, note, handlerIntent
+            context, title, note, UpgradeActivity.notificationIntent(context, catalog)
         )
     }
 

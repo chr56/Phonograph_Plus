@@ -14,7 +14,7 @@ import player.phonograph.mechanism.UpdateChecker
 import player.phonograph.settings.Keys
 import player.phonograph.settings.Settings
 import player.phonograph.ui.basis.ThemeActivity
-import player.phonograph.ui.modules.upgrade.UpgradeInfoDialog
+import player.phonograph.ui.modules.upgrade.UpgradeActivity
 import player.phonograph.ui.theme.SystemBarsControllerDelegate
 import player.phonograph.ui.theme.ThemeSettingsDelegate.isNightTheme
 import player.phonograph.ui.theme.ThemeSettingsDelegate.primaryColor
@@ -185,7 +185,7 @@ class AboutActivity : ThemeActivity() {
         lifecycleScope.launch {
             val versionCatalog = UpdateChecker.downloadVersionCatalog() ?: return@launch
             if (UpdateChecker.checkUpgradable(versionCatalog, force = false)) {
-                UpgradeInfoDialog.create(versionCatalog).show(supportFragmentManager, "UPGRADE")
+                startActivity(UpgradeActivity.launchingIntent(this@AboutActivity, versionCatalog))
                 val ignored = Settings(App.instance)[Keys.ignoreUpgradeDate].data
                 val current = versionCatalog.latest(CURRENT_RELEASE_CHANNEL.lowercase())?.date ?: 0
                 if (ignored >= current) {
