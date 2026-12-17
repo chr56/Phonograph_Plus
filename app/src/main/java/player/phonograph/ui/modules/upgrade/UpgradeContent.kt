@@ -4,9 +4,6 @@
 
 package player.phonograph.ui.modules.upgrade
 
-import com.vanpra.composematerialdialogs.MaterialDialog
-import com.vanpra.composematerialdialogs.rememberMaterialDialogState
-import com.vanpra.composematerialdialogs.title
 import player.phonograph.CURRENT_RELEASE_CHANNEL
 import player.phonograph.CURRENT_TARGET_VARIANT
 import player.phonograph.R
@@ -18,17 +15,25 @@ import player.phonograph.model.version.Version
 import player.phonograph.model.version.VersionCatalog
 import player.phonograph.settings.Keys
 import player.phonograph.settings.Settings
-import player.phonograph.ui.compose.PhonographTheme
 import player.phonograph.ui.compose.components.actions.ButtonPanel
-import player.phonograph.ui.theme.accentColoredButtonStyle
-import player.phonograph.ui.util.alertDialog
 import util.theme.materials.MaterialColor
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -50,8 +55,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -60,49 +67,95 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import androidx.core.net.toUri
 import android.content.Context
-import android.content.DialogInterface
 import android.content.Intent
-import android.net.Uri
 import android.text.Spanned
 import android.widget.Toast
 
 @Composable
 fun UpgradeDialogContent(versionCatalog: VersionCatalog, dismiss: () -> Unit) {
-    PhonographTheme {
-        val context = LocalContext.current
-        MaterialDialog(
-            dialogState = rememberMaterialDialogState(true),
-            onCloseRequest = { dismiss() },
-            buttons = {
-                button(
-                    res = R.string.action_ignore_for_once,
-                    textStyle = accentColoredButtonStyle(),
-                ) {
-                    dismiss()
-                    actionIgnore(context, versionCatalog)
-                }
-                positiveButton(
-                    res = R.string.action_more,
-                    textStyle = accentColoredButtonStyle(),
-                    disableDismiss = true
-                ) {
-                    actionMore(context)
-                }
-            }
-        ) {
-            title(res = R.string.msg_new_version_available)
-            Column(
+    val context = LocalContext.current
+    var showMorePopup by remember { mutableStateOf(false) }
+    Dialog(
+        onDismissRequest = dismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        )
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            Box(
                 Modifier
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState())
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.32f))
+                    .pointerInput(dismiss) { detectTapGestures { dismiss() } }
+            )
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 24.dp, vertical = 32.dp)
+                    .fillMaxWidth()
+                    .heightIn(max = maxHeight * 0.72f)
+                    .pointerInput(Unit) { detectTapGestures { } },
+                shape = MaterialTheme.shapes.medium,
+                elevation = 24.dp,
             ) {
-                val currentChannel = remember { CURRENT_RELEASE_CHANNEL }
-                for (version in versionCatalog.versions) {
-                    Card(modifier = Modifier.padding(vertical = 8.dp), elevation = 2.dp) {
-                        Version(version, highlight = version.channel.equals(currentChannel, ignoreCase = true))
+                Column(Modifier.fillMaxWidth()) {
+                    Text(
+                        stringResource(R.string.msg_new_version_available),
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+                        style = MaterialTheme.typography.h6,
+                    )
+                    Column(
+                        Modifier
+                            .weight(1f, fill = false)
+                            .padding(horizontal = 16.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        val currentChannel = remember { CURRENT_RELEASE_CHANNEL }
+                        for (version in versionCatalog.versions) {
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 6.dp),
+                                border = borderStroke(version.channel, currentChannel),
+                                elevation = 2.dp,
+                            ) {
+                                Version(version, highlight = version.channel.equals(currentChannel, ignoreCase = true))
+                            }
+                        }
+                    }
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        val buttonStyle = MaterialTheme.typography.button.copy(color = MaterialTheme.colors.secondary)
+                        TextButton(onClick = {
+                            dismiss()
+                            actionIgnore(context, versionCatalog)
+                        }) {
+                            Text(stringResource(R.string.action_ignore_for_once), style = buttonStyle)
+                        }
+                        TextButton(onClick = { showMorePopup = true }) {
+                            Text(stringResource(R.string.action_more), style = buttonStyle)
+                        }
+                    }
+                }
+                if (showMorePopup) {
+                    val dismissPopup = { showMorePopup = false }
+                    Popup(
+                        Alignment.Center,
+                        onDismissRequest = dismissPopup,
+                        properties = PopupProperties(focusable = true, scrimAlpha = 0.32f),
+                    ) {
+                        MorePopupContent(dismissPopup, modifier = Modifier.width(maxWidth * 2 / 3))
                     }
                 }
             }
@@ -111,49 +164,70 @@ fun UpgradeDialogContent(versionCatalog: VersionCatalog, dismiss: () -> Unit) {
 }
 
 @Composable
+private fun borderStroke(channel: String, currentChannel: String): BorderStroke? =
+    if (channel.equals(currentChannel, ignoreCase = true)) {
+        BorderStroke(1.dp, MaterialTheme.colors.secondary.copy(alpha = 0.5f))
+    } else {
+        null
+    }
+
+@Composable
 private fun Version(version: Version, highlight: Boolean) {
-    Box(Modifier.padding(horizontal = 8.dp, vertical = 16.dp)) {
-        Column(Modifier) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val cardWidth = maxWidth
+        var showPopup: Boolean by remember { mutableStateOf(false) }
+        val dismissPopup = { showPopup = false }
+
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
             VersionTitle(version, highlight)
             VersionNote(version)
-            DownloadLink(version)
+            DownloadLink { showPopup = true }
+        }
+        if (showPopup) {
+            Popup(
+                Alignment.BottomEnd,
+                onDismissRequest = dismissPopup,
+                properties = PopupProperties(scrimAlpha = 0.32f),
+            ) {
+                VersionPopupContent(version, dismissPopup, Modifier.width(cardWidth))
+            }
         }
     }
 }
 
 @Composable
-private fun VersionTitle(version: Version, highlight: Boolean = false, modifier: Modifier = Modifier) {
-    Row(modifier) {
+private fun VersionTitle(version: Version, highlight: Boolean, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (highlight) {
             Icon(
-                Icons.Default.Star, null, Modifier
-                    .weight(2f)
-                    .align(Alignment.CenterVertically)
+                Icons.Default.Star, null,
+                modifier = Modifier.padding(end = 8.dp),
+                tint = MaterialTheme.colors.secondary,
             )
         }
-        Column(
-            Modifier
-                .padding(horizontal = 8.dp)
-                .weight(6f)
-        ) {
+        Column(Modifier.weight(1f)) {
             Text(
                 version.versionName,
+                style = MaterialTheme.typography.subtitle1,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colors.secondary
             )
             Text(
                 version.channel,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.caption,
+                fontWeight = FontWeight.Medium,
                 color = channelColor(version.channel)
             )
         }
-        Spacer(Modifier.weight(1f))
         Text(
             dateText(version.date),
-            Modifier
-                .padding(horizontal = 8.dp)
-                .weight(6f),
-            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .padding(horizontal = 4.dp)
+                .align(Alignment.Bottom)
+                .alignByBaseline(),
+            color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
+            style = MaterialTheme.typography.caption,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             textAlign = TextAlign.End,
         )
@@ -173,39 +247,42 @@ private val channelColors: Map<String, Int>
 @Composable
 private fun VersionNote(version: Version) {
     val resources = LocalResources.current
-    Box(
-        Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-    ) {
+    Box(Modifier.padding(vertical = 8.dp)) {
         val note = remember { noteAnnotationString(version.releaseNote.parsed(resources)) }
-        Text(note, fontSize = 14.sp)
+        Text(note, style = MaterialTheme.typography.body2)
     }
 }
 
 @Composable
-private fun ColumnScope.DownloadLink(version: Version) {
+private fun ColumnScope.DownloadLink(onClick: () -> Unit) {
     Row(Modifier.align(Alignment.End)) {
-        var showPopup: Boolean by remember { mutableStateOf(false) }
-        val dismissPopup = { showPopup = false }
-        TextButton(onClick = { showPopup = true }) {
+        TextButton(
+            onClick = onClick,
+            modifier = Modifier
+                .defaultMinSize(minWidth = 48.dp)
+                .width(IntrinsicSize.Max),
+            contentPadding = PaddingValues(horizontal = 0.dp),
+        ) {
+            Spacer(Modifier.weight(1f))
             Text(
                 stringResource(R.string.action_download),
                 style = MaterialTheme.typography.button.copy(color = MaterialTheme.colors.secondary)
             )
         }
-        if (showPopup) Popup(Alignment.BottomEnd, onDismissRequest = dismissPopup) {
-            VersionPopupContent(version, dismissPopup)
-        }
     }
 }
 
 private fun noteAnnotationString(spanned: Spanned): AnnotatedString = buildAnnotatedString {
-    for (line in spanned.toString().lines().filter { it.isNotEmpty() }) {
-        append('\n')
+    val lines = spanned.toString().lineSequence()
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+    for ((index, line) in lines.withIndex()) {
+        if (index > 0) append('\n')
         val items = line.split(Regex("\\s|:\\s"), limit = 2)
         if (items.size == 2) {
             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
                 append(items[0])
-                append("\t ")
+                append(" ")
             }
             withStyle(SpanStyle(fontWeight = FontWeight.Normal)) {
                 append(items[1])
@@ -213,28 +290,32 @@ private fun noteAnnotationString(spanned: Spanned): AnnotatedString = buildAnnot
         } else {
             append(line)
         }
-        append('\n')
     }
 }
 
 @Composable
-private fun VersionPopupContent(version: Version, dismissPopup: () -> Unit) {
+private fun VersionPopupContent(version: Version, dismissPopup: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    OverlayPopupContent(dismissPopup = dismissPopup, onClick = dismissPopup) {
-        Column {
+    OverlayPopupContent(dismissPopup = dismissPopup, onClick = dismissPopup, modifier = modifier) {
+        Column(Modifier.fillMaxWidth()) {
             for (link in version.link) {
-                TextButton(onClick = { context.open(link.uri) }) {
+                TextButton(
+                    onClick = { context.open(link.uri) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     val highlight = remember(link.name) { link.name.contains(CURRENT_TARGET_VARIANT, ignoreCase = true) }
                     Icon(
                         if (highlight) Icons.Default.Star else Icons.AutoMirrored.Filled.ArrowForward,
                         null,
                         Modifier
-                            .padding(4.dp)
+                            .padding(end = 8.dp)
                             .align(Alignment.CenterVertically)
                     )
                     Text(
                         link.name,
-                        Modifier.align(Alignment.CenterVertically),
+                        Modifier
+                            .weight(1f)
+                            .align(Alignment.CenterVertically),
                         style = MaterialTheme.typography.button
                     )
                 }
@@ -244,19 +325,32 @@ private fun VersionPopupContent(version: Version, dismissPopup: () -> Unit) {
 }
 
 @Composable
-private fun OverlayPopupContent(dismissPopup: () -> Unit, onClick: () -> Unit, content: @Composable () -> Unit) {
-    Surface(elevation = 2.dp) {
-        Column(Modifier.width(IntrinsicSize.Max)) {
-            Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+private fun OverlayPopupContent(
+    dismissPopup: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Surface(modifier = modifier, shape = MaterialTheme.shapes.medium, elevation = 2.dp) {
+        Column(Modifier.fillMaxWidth()) {
+            Box(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
                 content()
             }
-            ButtonPanel(
-                stringResource(android.R.string.cancel),
-                dismissPopup,
-                stringResource(android.R.string.ok),
-                { dismissPopup(); onClick() },
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-            )
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                val buttonStyle = MaterialTheme.typography.button.copy(color = MaterialTheme.colors.secondary)
+                TextButton(onClick = { dismissPopup() }) {
+                    Text(stringResource(android.R.string.cancel), style = buttonStyle)
+                }
+                TextButton(onClick = { dismissPopup(); onClick() }) {
+                    Text(stringResource(android.R.string.ok), style = buttonStyle)
+                }
+            }
         }
     }
 }
@@ -269,28 +363,55 @@ private fun actionIgnore(context: Context, versionCatalog: VersionCatalog) {
     }
 }
 
-private fun actionMore(context: Context) {
-    val map = mutableListOf(
-        Pair("${context.getString(R.string.label_github)} (Release Page)") { _: DialogInterface ->
-            context.open(GITHUB_RELEASE_URL)
+@Composable
+private fun MorePopupContent(dismissPopup: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    Surface(modifier = modifier, shape = MaterialTheme.shapes.medium, elevation = 2.dp) {
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+            Text(
+                stringResource(R.string.action_download),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                style = MaterialTheme.typography.h6,
+            )
+            DownloadSource("${stringResource(R.string.label_github)} (Release Page)") {
+                dismissPopup()
+                context.open(GITHUB_RELEASE_URL)
+            }
+            if (canAccessGitHub) {
+                DownloadSource(stringResource(R.string.label_tg_channel)) {
+                    dismissPopup()
+                    context.open(TG_CHANNEL)
+                }
+            }
+            ButtonPanel(stringResource(android.R.string.ok), dismissPopup, Modifier.fillMaxWidth())
         }
-    )
-    if (canAccessGitHub) {
-        map += Pair(context.getString(R.string.label_tg_channel)) { _: DialogInterface -> context.open(TG_CHANNEL) }
     }
-    alertDialog(context) {
-        title(R.string.action_download)
-        positiveButton(android.R.string.ok) { dialog -> dialog.dismiss() }
-        singleChoiceItems(map, -1, true)
-    }.show()
 }
 
+@Composable
+private fun DownloadSource(label: String, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Text(label, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            painter = painterResource(R.drawable.ic_open_in_browser_white_24dp),
+            contentDescription = null,
+        )
+    }
+}
 
 private fun Context.open(uri: String) {
     startActivity(
         Intent(Intent.ACTION_VIEW).apply {
-            data = Uri.parse(if (uri.matches(Regex("[a-zA-Z]*://.+"))) uri else "http://$uri")
+            data = convertUri(uri).toUri()
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
     )
 }
+
+private fun convertUri(uri: String): String = if (uri.matches(Regex("[a-zA-Z]*://.+"))) uri else "https://$uri"
+

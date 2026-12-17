@@ -7,6 +7,7 @@ package player.phonograph.ui.modules.upgrade
 import player.phonograph.foundation.compat.parcelableExtra
 import player.phonograph.model.version.VersionCatalog
 import player.phonograph.ui.basis.DialogActivity
+import player.phonograph.ui.compose.PhonographTheme
 import androidx.activity.compose.setContent
 import android.content.Context
 import android.content.Intent
@@ -23,7 +24,9 @@ class UpgradeActivity : DialogActivity() {
         }
 
         setContent {
-            UpgradeDialogContent(versionCatalog, ::finish)
+            PhonographTheme {
+                UpgradeDialogContent(versionCatalog, ::finish)
+            }
         }
     }
 
