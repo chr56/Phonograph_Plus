@@ -25,6 +25,29 @@ data class ReleaseNoteConfig(
     val descriptions: Descriptions,
 ) {
 
+    fun validate() {
+        require(maxKeptItemCount > 0) { "max_kept_item_count must be positive" }
+        require(channels.isNotEmpty()) { "At least one release channel must be configured" }
+        require(channels.distinctBy { it.name.lowercase() }.size == channels.size) {
+            "Release channel names must be unique: ${channels.joinToString { it.name }}"
+        }
+        for (channel in channels) with(channel) {
+            require(tagPattern.contains("%s")) {
+                "Channel '$name' tag_pattern '$tagPattern' must contain placeholder"
+            }
+        }
+
+        val warnings = descriptions.channelWarnings
+        require(warnings.distinctBy { it.channel.lowercase() }.size == warnings.size) {
+            "Channel warnings must be unique: ${warnings.joinToString { it.channel }}"
+        }
+        for (warning in warnings) {
+            require(channels.any { it.name.equals(warning.channel, ignoreCase = true) }) {
+                "Channel warning references unknown channel '${warning.channel}'"
+            }
+        }
+    }
+
     fun parseChannel(name: String): Channel =
         channels.firstOrNull { it.name.equals(name, ignoreCase = true) }
             ?: throw IllegalStateException("Channel $name not registered!")

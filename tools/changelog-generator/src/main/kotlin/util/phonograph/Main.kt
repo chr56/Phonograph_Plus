@@ -52,7 +52,7 @@ fun parseReleaseMetadataYaml(file: File): ReleaseMetadata {
 
 fun parseReleaseNoteConfigYaml(file: File): ReleaseNoteConfig {
     val text = file.readText()
-    return yamlParser.decodeFromString<ReleaseNoteConfig>(text)
+    return yamlParser.decodeFromString<ReleaseNoteConfig>(text).apply { validate() }
 }
 
 private const val RELEASE_NOTE_CONFIG_FILE = "ReleaseNote.config.yaml"
