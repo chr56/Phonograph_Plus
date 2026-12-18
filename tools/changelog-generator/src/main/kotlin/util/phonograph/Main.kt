@@ -6,6 +6,7 @@ package util.phonograph
 
 import util.phonograph.html.updateChangelogs
 import util.phonograph.model.ReleaseMetadata
+import util.phonograph.model.ReleaseNoteConfig
 import util.phonograph.utils.yamlParser
 import kotlinx.serialization.decodeFromString
 import java.io.File
@@ -26,14 +27,15 @@ fun process(command: String, parameters: List<String>) {
         val sourcePath = parameters[1]
         println("Parse Release Metadata ...")
         val model = parseReleaseMetadataYaml(File("$rootPath/$sourcePath"))
+        val config = parseReleaseNoteConfigYaml(File(rootPath, RELEASE_NOTE_CONFIG_FILE))
         println("Process ...")
         when (command) {
-            CMD_GENERATE_GITHUB_RELEASE_NOTE -> generateGithubReleaseNote(model, "$rootPath/${parameters[2]}")
-            CMD_GENERATE_ESCAPED_MARKDOWN    -> generateEscapedMarkdownReleaseNote(model, "$rootPath/${parameters[2]}")
-            CMD_GENERATE_VERSION_JSON        -> generateVersionJson(model, "$rootPath/${parameters[2]}")
+            CMD_GENERATE_GITHUB_RELEASE_NOTE -> generateGithubReleaseNote(model, "$rootPath/${parameters[2]}", config)
+            CMD_GENERATE_ESCAPED_MARKDOWN    -> generateEscapedMarkdownReleaseNote(model, "$rootPath/${parameters[2]}", config)
+            CMD_GENERATE_VERSION_JSON        -> generateVersionJson(model, "$rootPath/${parameters[2]}", config)
             CMD_GENERATE_HTML                -> generateHtml(model)
-            CMD_GENERATE_FDROID_METADATA     -> generateFdroidMetadata(model, rootPath)
-            CMD_REFRESH_CHANGELOGS           -> updateChangelogs(model, File("$rootPath/${parameters[2]}"))
+            CMD_GENERATE_FDROID_METADATA     -> generateFdroidMetadata(model, rootPath, config)
+            CMD_REFRESH_CHANGELOGS           -> updateChangelogs(model, File(rootPath), config)
             else                             -> println("Unknown command")
         }
     } else {
@@ -47,6 +49,13 @@ fun parseReleaseMetadataYaml(file: File): ReleaseMetadata {
     println(metadata)
     return metadata
 }
+
+fun parseReleaseNoteConfigYaml(file: File): ReleaseNoteConfig {
+    val text = file.readText()
+    return yamlParser.decodeFromString<ReleaseNoteConfig>(text)
+}
+
+private const val RELEASE_NOTE_CONFIG_FILE = "ReleaseNote.config.yaml"
 
 const val CMD_GENERATE_GITHUB_RELEASE_NOTE = "GenerateGithubReleaseNote"
 const val CMD_GENERATE_ESCAPED_MARKDOWN = "GenerateEscapedMarkdownReleaseNote"

@@ -5,11 +5,12 @@
 package util.phonograph
 
 import util.phonograph.model.ReleaseMetadata
+import util.phonograph.model.ReleaseNoteConfig
 import util.phonograph.output.GitHubReleaseMarkdown
 import util.phonograph.utils.writeToFile
 
-fun generateGithubReleaseNote(model: ReleaseMetadata, target: String) {
-    val markdown = GitHubReleaseMarkdown(model).write()
+fun generateGithubReleaseNote(model: ReleaseMetadata, target: String, config: ReleaseNoteConfig) {
+    val markdown = GitHubReleaseMarkdown(model, config).write()
     writeToFile(markdown, target)
     println(markdown)
 }

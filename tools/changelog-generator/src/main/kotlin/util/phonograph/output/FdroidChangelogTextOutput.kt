@@ -7,12 +7,16 @@ package util.phonograph.output
 import util.phonograph.model.Language
 import util.phonograph.model.OutputFormat
 import util.phonograph.model.ReleaseMetadata
-import util.phonograph.model.constants.OVERFLOWED_MESSAGE
+import util.phonograph.model.ReleaseNoteConfig
 import util.phonograph.utils.dateString
 import java.io.Writer
 
 
-class FdroidChangelogTextOutput(val metadata: ReleaseMetadata, val language: Language) : OutputFormat {
+class FdroidChangelogTextOutput(
+    val metadata: ReleaseMetadata,
+    val language: Language,
+    private val config: ReleaseNoteConfig,
+) : OutputFormat {
 
     override fun write(target: Writer) {
         val changelogText = generateFdroidMetadataChangelogText(metadata, language)
@@ -26,7 +30,7 @@ class FdroidChangelogTextOutput(val metadata: ReleaseMetadata, val language: Lan
             for (line in lines) {
                 appendLine("- $line")
             }
-        }.cutOff()
+        }.cutOff(config.descriptions.overflowMessage)
 
 
     /**
@@ -36,7 +40,7 @@ class FdroidChangelogTextOutput(val metadata: ReleaseMetadata, val language: Lan
      */
     private fun cutOffOverflowedText(
         text: String,
-        overflowMessage: String = OVERFLOWED_MESSAGE,
+        overflowMessage: String,
         limit: Int = 500,
     ): String {
         val textBytes = text.encodeToByteArray()
@@ -60,7 +64,7 @@ class FdroidChangelogTextOutput(val metadata: ReleaseMetadata, val language: Lan
         }
     }
 
-    private fun String.cutOff(overflowMessage: String = OVERFLOWED_MESSAGE, limit: Int = 500): String =
+    private fun String.cutOff(overflowMessage: String, limit: Int = 500): String =
         cutOffOverflowedText(this, overflowMessage, limit)
 }
 

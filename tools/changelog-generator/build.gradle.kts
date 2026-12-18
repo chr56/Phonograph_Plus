@@ -22,8 +22,6 @@ val originalReleaseNotePath = "ReleaseNote.yaml"
 val outputGitHubReleaseNotePath = "GitHubReleaseNote.md"
 val outputEscapedReleaseNotePath = "EscapedReleaseNote.md"
 
-val changelogsPath = "app/src/main/assets"
-
 fun prepareTask(task: JavaExec) {
     with(task) {
         classpath = sourceSets.named("main").get().runtimeClasspath
@@ -67,8 +65,7 @@ tasks.register("RefreshChangelogs", JavaExec::class.java) {
     args = listOf(
         "RefreshChangelogs",
         rootProject.projectDir.absolutePath,
-        originalReleaseNotePath,
-        changelogsPath
+        originalReleaseNotePath
     )
 }
 

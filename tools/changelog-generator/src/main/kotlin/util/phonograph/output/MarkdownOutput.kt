@@ -8,17 +8,8 @@ import util.phonograph.formater.MarkdownFormater
 import util.phonograph.model.OutputFormat
 import util.phonograph.model.ReleaseChannel
 import util.phonograph.model.ReleaseMetadata
+import util.phonograph.model.ReleaseNoteConfig
 import util.phonograph.model.TargetVariant
-import util.phonograph.model.constants.COMMIT_LOG_PREFIX
-import util.phonograph.model.constants.DOWNLOAD_LINK_TEMPLATE
-import util.phonograph.model.constants.EAP_WARNING_EN
-import util.phonograph.model.constants.EAP_WARNING_ZH
-import util.phonograph.model.constants.PREVIEW_WARNING_EN
-import util.phonograph.model.constants.PREVIEW_WARNING_ZH
-import util.phonograph.model.constants.VARIANTS_DESCRIPTION_BODY
-import util.phonograph.model.constants.VARIANTS_DESCRIPTION_TITLE
-import util.phonograph.model.constants.SIGNING_KEY_NOTICE_EN
-import util.phonograph.model.constants.SIGNING_KEY_NOTICE_ZH
 import util.phonograph.model.constants.compareLink
 import util.phonograph.model.constants.downloadLink
 import util.phonograph.utils.dateString
@@ -28,7 +19,10 @@ import java.io.Writer
 
 sealed class ReleaseMarkdown : OutputFormat, MarkdownFormater()
 
-class GitHubReleaseMarkdown(private val metadata: ReleaseMetadata) : ReleaseMarkdown() {
+class GitHubReleaseMarkdown(
+    private val metadata: ReleaseMetadata,
+    private val config: ReleaseNoteConfig,
+) : ReleaseMarkdown() {
 
     @Suppress("SameParameterValue")
     private fun section(note: ReleaseMetadata.Notes.Note, title: String, level: Int): String = buildString {
@@ -50,11 +44,11 @@ class GitHubReleaseMarkdown(private val metadata: ReleaseMetadata) : ReleaseMark
     private fun previewWarning(channel: ReleaseChannel): String? =
         when (channel) {
             ReleaseChannel.PREVIEW -> githubAlertBox(
-                "$PREVIEW_WARNING_EN\n$PREVIEW_WARNING_ZH", AlertType.Important
+                "${config.descriptions.versionWarningMessages.preview.en}\n${config.descriptions.versionWarningMessages.preview.zh}", AlertType.Important
             )
 
             ReleaseChannel.EAP     -> githubAlertBox(
-                "$EAP_WARNING_EN\n$EAP_WARNING_ZH", AlertType.Warning
+                "${config.descriptions.versionWarningMessages.eap.en}\n${config.descriptions.versionWarningMessages.eap.zh}", AlertType.Warning
             )
 
             else                   -> null
@@ -89,39 +83,45 @@ class GitHubReleaseMarkdown(private val metadata: ReleaseMetadata) : ReleaseMark
 
 
         // Diff Link
-        target.append("$COMMIT_LOG_PREFIX ${compareLink(metadata.previousTag, metadata.tag)}").append('\n')
+        target.append(
+            "${config.descriptions.commitLogPrefix} ${compareLink(config.links, metadata.previousTag, metadata.tag)}"
+        ).append('\n')
         target.append('\n')
 
         // Variants Description
-        target.append(title(VARIANTS_DESCRIPTION_TITLE, 2)).append('\n')
-        target.append(githubAlertBox("$SIGNING_KEY_NOTICE_EN\n$SIGNING_KEY_NOTICE_ZH", AlertType.Important))
+        target.append(title(config.descriptions.variantsSection.title, 2)).append('\n')
+        val signingKeyNotice = config.descriptions.signingKeyNotice
+        target.append(githubAlertBox("${signingKeyNotice.en}\n${signingKeyNotice.zh}", AlertType.Important))
         target.append('\n')
         target.append(
-            VARIANTS_DESCRIPTION_BODY.trimIndent()
+            config.descriptions.variantsSection.body
         ).append('\n')
         target.append('\n')
 
         // Download Links
         val downloadLinkModern =
-            downloadLink(metadata.tag, metadata.version, metadata.variant(TargetVariant.MODERN))
+            downloadLink(config.links, metadata.tag, metadata.version, metadata.variant(TargetVariant.MODERN))
         val downloadLinkLegacy =
-            downloadLink(metadata.tag, metadata.version, metadata.variant(TargetVariant.LEGACY))
+            downloadLink(config.links, metadata.tag, metadata.version, metadata.variant(TargetVariant.LEGACY))
         val downloadLinkTransition =
-            downloadLink(metadata.tag, metadata.version, metadata.intermediateVariant())
+            downloadLink(config.links, metadata.tag, metadata.version, metadata.intermediateVariant())
 
         target.append(
             String.format(
-                DOWNLOAD_LINK_TEMPLATE,
+                config.descriptions.variantsSection.downloadLinksTemplate,
                 downloadLinkModern,
                 downloadLinkLegacy,
                 downloadLinkTransition,
-            ).trimIndent()
+            )
         )
         target.append('\n')
     }
 }
 
-class EscapedMarkdown(private val metadata: ReleaseMetadata) : ReleaseMarkdown() {
+class EscapedMarkdown(
+    private val metadata: ReleaseMetadata,
+    private val config: ReleaseNoteConfig,
+) : ReleaseMarkdown() {
 
     override fun border(text: String): String = "*$text*"
 
@@ -135,13 +135,13 @@ class EscapedMarkdown(private val metadata: ReleaseMetadata) : ReleaseMarkdown()
     private fun previewWarning(channel: ReleaseChannel): String? =
         when (channel) {
             ReleaseChannel.PREVIEW -> buildString {
-                append(escapeMarkdownV2(PREVIEW_WARNING_EN)).append('\n')
-                append(escapeMarkdownV2(PREVIEW_WARNING_ZH)).append('\n')
+                append(escapeMarkdownV2(config.descriptions.versionWarningMessages.preview.en)).append('\n')
+                append(escapeMarkdownV2(config.descriptions.versionWarningMessages.preview.zh)).append('\n')
             }
 
             ReleaseChannel.EAP     -> buildString {
-                append(escapeMarkdownV2(EAP_WARNING_EN)).append('\n')
-                append(escapeMarkdownV2(EAP_WARNING_ZH)).append('\n')
+                append(escapeMarkdownV2(config.descriptions.versionWarningMessages.eap.en)).append('\n')
+                append(escapeMarkdownV2(config.descriptions.versionWarningMessages.eap.zh)).append('\n')
             }
 
             else                   -> null

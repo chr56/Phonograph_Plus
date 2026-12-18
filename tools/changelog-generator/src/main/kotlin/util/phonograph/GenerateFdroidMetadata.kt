@@ -6,6 +6,7 @@ package util.phonograph
 
 import util.phonograph.model.Language
 import util.phonograph.model.ReleaseMetadata
+import util.phonograph.model.ReleaseNoteConfig
 import util.phonograph.output.FdroidChangelogTextOutput
 import util.phonograph.output.FdroidMetadataVersionInfoOutput
 import util.phonograph.utils.writeToFile
@@ -14,10 +15,10 @@ import java.io.File
 
 private const val FDROID_METADATA_VERSION_INFO = "fdroid.properties"
 
-fun generateFdroidMetadata(model: ReleaseMetadata, rootPath: String) {
+fun generateFdroidMetadata(model: ReleaseMetadata, rootPath: String, config: ReleaseNoteConfig) {
     println("Processing...")
     for (lang in Language.entries) {
-        val output = FdroidChangelogTextOutput(model, lang)
+        val output = FdroidChangelogTextOutput(model, lang, config)
         val targetFile = targetFile(rootPath, lang, model.versionCode)
         println("> Processing For ${lang.displayName}...")
         writeToFile(output.write(), targetFile)

@@ -5,11 +5,12 @@
 package util.phonograph
 
 import util.phonograph.model.ReleaseMetadata
+import util.phonograph.model.ReleaseNoteConfig
 import util.phonograph.output.EscapedMarkdown
 import java.io.File
 
-fun generateEscapedMarkdownReleaseNote(model: ReleaseMetadata, path: String) {
-    val markdown = EscapedMarkdown(model).write()
+fun generateEscapedMarkdownReleaseNote(model: ReleaseMetadata, path: String, config: ReleaseNoteConfig) {
+    val markdown = EscapedMarkdown(model, config).write()
 
     val target = File(path)
     target.outputStream().writer().use { output ->

@@ -8,23 +8,20 @@ import util.phonograph.html.generateHTMLNoteMinify
 import util.phonograph.model.Language
 import util.phonograph.model.OutputFormat
 import util.phonograph.model.ReleaseMetadata
+import util.phonograph.model.ReleaseNoteConfig
 import util.phonograph.model.TargetVariant
 import util.phonograph.model.VersionJson
-import util.phonograph.model.constants.DOWNLOAD_LINK_GITHUB_HOME_LABEL
-import util.phonograph.model.constants.DOWNLOAD_LINK_GITHUB_LEGACY_LABEL
-import util.phonograph.model.constants.DOWNLOAD_LINK_GITHUB_MODERN_INTERMEDIATE_LABEL
-import util.phonograph.model.constants.DOWNLOAD_LINK_GITHUB_MODERN_LABEL
 import util.phonograph.model.constants.downloadLink
 import util.phonograph.model.constants.releaseLink
 import util.phonograph.utils.jsonParser
 import java.io.File
 import java.io.Writer
 
-class VersionJsonOutput(versionJsonFile: File, private val metadata: ReleaseMetadata) : OutputFormat {
-
-    companion object{
-        const val MAX_JSON_ITEM_COUNT = 3
-    }
+class VersionJsonOutput(
+    versionJsonFile: File,
+    private val metadata: ReleaseMetadata,
+    private val config: ReleaseNoteConfig,
+) : OutputFormat {
 
     private val versionJson: VersionJson = jsonParser.decodeFromString(versionJsonFile.readText())
 
@@ -44,20 +41,20 @@ class VersionJsonOutput(versionJsonFile: File, private val metadata: ReleaseMeta
     private fun ReleaseMetadata.links(): List<VersionJson.Item.Link> {
         return listOf(
             VersionJson.Item.Link(
-                name = DOWNLOAD_LINK_GITHUB_HOME_LABEL,
-                url = releaseLink(tag)
+                name = config.links.labels.release,
+                url = releaseLink(config.links, tag)
             ),
             VersionJson.Item.Link(
-                name = DOWNLOAD_LINK_GITHUB_MODERN_LABEL,
-                url = downloadLink(tag, version, variant(TargetVariant.MODERN))
+                name = config.links.labels.modern,
+                url = downloadLink(config.links, tag, version, variant(TargetVariant.MODERN))
             ),
             VersionJson.Item.Link(
-                name = DOWNLOAD_LINK_GITHUB_MODERN_INTERMEDIATE_LABEL,
-                url = downloadLink(tag, version, intermediateVariant())
+                name = config.links.labels.modernIntermediate,
+                url = downloadLink(config.links, tag, version, intermediateVariant())
             ),
             VersionJson.Item.Link(
-                name = DOWNLOAD_LINK_GITHUB_LEGACY_LABEL,
-                url = downloadLink(tag, version, variant(TargetVariant.LEGACY))
+                name = config.links.labels.legacy,
+                url = downloadLink(config.links, tag, version, variant(TargetVariant.LEGACY))
             )
         )
     }
@@ -76,7 +73,7 @@ class VersionJsonOutput(versionJsonFile: File, private val metadata: ReleaseMeta
                 .groupBy { it.channel } // group by channel
                 .flatMap { (_, g) ->
                     g.sortedByDescending { it.date }
-                        .take(MAX_JSON_ITEM_COUNT) // keep every channel up to [MAX_CHANNEL_ITEM]
+                        .take(config.maxKeptItemCount)
                 }.sortedByDescending { it.date } // sort by time
 
         // create new
