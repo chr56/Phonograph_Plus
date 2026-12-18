@@ -37,9 +37,12 @@ abstract class MarkdownFormater {
     /**
      * Only for Github
      */
-    protected fun githubAlertBox(text: String, type: AlertType = AlertType.Note): String =
+    protected fun githubAlertBox(text: String, alertLevel: String = "note"): String =
         buildString {
-            append("> [!${type.text}]")
+            if (alertLevel.lowercase() !in SUPPORTED_ALERT_LEVELS) {
+                System.err.print("Unknown AlertLevel $alertLevel!\n")
+            }
+            append("> [!${alertLevel.uppercase()}]")
             append('\n')
             for (line in text.lines()) {
                 append("> ")
@@ -48,12 +51,13 @@ abstract class MarkdownFormater {
             }
         }
 
-    enum class AlertType(val text: String) {
-        Note("NOTE"),
-        Tip("TIP"),
-        Important("IMPORTANT"),
-        Warning("WARNING"),
-        Caution("CAUTION"),
-        ;
+    companion object {
+        val SUPPORTED_ALERT_LEVELS = setOf(
+            "note",
+            "tip",
+            "important",
+            "warning",
+            "caution",
+        )
     }
 }

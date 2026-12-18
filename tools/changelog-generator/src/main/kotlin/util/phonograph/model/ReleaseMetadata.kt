@@ -11,19 +11,21 @@ data class ReleaseMetadata(
     val version: String,
     val versionCode: Int,
     val timestamp: Long,
-    val channel: ReleaseChannel,
+    val channel: String,
     val warning: Warning? = null,
     val notes: Notes,
     val previousVersion: String,
-    val previousChannel: ReleaseChannel,
+    val previousChannel: String,
 ) {
 
-    val tag: String get() = channel.gitTagNameOf(version)
-    val previousTag: String get() = previousChannel.gitTagNameOf(previousVersion)
+    fun resolvedChannel(config: ReleaseNoteConfig): ReleaseNoteConfig.Channel =
+        config.parseChannel(channel)
 
-    fun variant(variant: TargetVariant): String = variantQualifierOf(variant, channel, BuildType.RELEASE)
+    fun tag(config: ReleaseNoteConfig): String =
+        resolvedChannel(config).tagFor(version)
 
-    fun intermediateVariant(): String = variantQualifierOf(TargetVariant.MODERN, channel, BuildType.INTERMEDIA_RELEASE)
+    fun previousTag(config: ReleaseNoteConfig): String =
+        config.parseChannel(previousChannel).tagFor(previousVersion)
 
     fun language(lang: Language): Notes.Note = notes.language(lang)
 

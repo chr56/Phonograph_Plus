@@ -23,7 +23,7 @@ fun generateFdroidMetadata(model: ReleaseMetadata, rootPath: String, config: Rel
         println("> Processing For ${lang.displayName}...")
         writeToFile(output.write(), targetFile)
     }
-    val metadata = FdroidMetadataVersionInfoOutput(model).write()
+    val metadata = FdroidMetadataVersionInfoOutput(model, model.resolvedChannel(config)).write()
     writeToFile(metadata, File(rootPath, FDROID_METADATA_VERSION_INFO).path)
 }
 

@@ -1,31 +1,58 @@
 max_kept_item_count: 3
 
+github_url: https://github.com/chr56/Phonograph_Plus
+
+channels:
+  - name: "stable"
+    tag_pattern: "v%s"
+    flavor: "Stable"
+  - name: "preview"
+    tag_pattern: "preview_%s"
+    flavor: "Preview"
+    is_preview: true
+  - name: "eap"
+    tag_pattern: "eap_%s"
+    flavor: "Next"
+    is_preview: true
+  - name: "lts"
+    tag_pattern: "v%s"
+    flavor: "Stable"
+
+variants:
+  - name: "Modern"
+    target: "Modern"
+    build_type: "Release"
+  - name: "Modern Intermediate"
+    target: "Modern"
+    build_type: "IntermediateRelease"
+  - name: "Legacy"
+    target: "Legacy"
+    build_type: "Release"
+
 changelog:
   paths:
     en: app/src/main/assets/changelog.html
     zh: app/src/main/assets/changelog-ZH-CN.html
 
 links:
-  github_repository_url: https://github.com/chr56/Phonograph_Plus
   download_asset_pattern: PhonographPlus_%s_%s.apk
-  labels:
-    release: Github Release (Website)
-    modern: Github Release Modern Variant APK (File Download Link)
-    modernIntermediate: Github Release Modern Intermediate Variant APK (File Download Link)
-    legacy: Github Release Legacy Variant APK (File Download Link)
+  label_release: Github Release (Website)
+  label_pattern: Github Release %s Variant APK (File Download Link)
 
 descriptions:
-  overflow_message: "...(Visit project homepage to see full changelogs)"
-  commit_log_prefix: "**Commit log**: "
-  version_warning_messages:
-    preview:
-      en: "This is a _Preview Channel_ Release (identified by `preview` suffix in the package name), stability and quality are not guaranteed."
-      zh: "此为预览通道版本 (包名后缀`preview`), 不保证可靠性!"
-    eap:
-      en: >-
-        This is an _Early Access Preview Channel_ Release (with package name suffix `eap`),
-        as an experimental version for the next major release. New features are tentative and unstable; use at your own risk!
-      zh: "此为提前预览通道版本（包名后缀`eap`），为下一大版本的不稳定试验性版本！"
+  channel_warning:
+    - channel: "preview"
+      alert_level: "important"
+      message:
+        en: "This is a _Preview Channel_ Release (identified by `preview` suffix in the package name), stability and quality are not guaranteed."
+        zh: "此为预览通道版本 (包名后缀`preview`), 不保证可靠性!"
+    - channel: "eap"
+      alert_level: "warning"
+      message:
+        en: >-
+          This is an _Early Access Preview Channel_ Release (with package name suffix `eap`),
+          as an experimental version for the next major release. New features are tentative and unstable; use at your own risk!
+        zh: "此为提前预览通道版本（包名后缀`eap`），为下一大版本的不稳定试验性版本！"
   signing_key_notice:
     en: |-
       Since version 2.0, signing key of Phonograph Plus has been replaced and rotated!
@@ -40,4 +67,6 @@ descriptions:
 
       **TL;DR**: If you are a user of Android 10, 7 and 7.1, please consider to use `Legacy`; If not, use `Modern`. The `Fdroid` is identical to the version on F‑droid; and the signature is same with others. Recently, you may need Intermediate variant to transit for upgrading.
       **太长不看**: 若为 Android 10 或 7 及 7.1 用户，请考虑使用 `Legacy` 版本；否则，请使用 `Modern` 版本。另外带 `Fdroid` 为 F-droid 上完全相同的版本，签名与其他版本相同。近期升级可能需要 Intermediate 版本过渡。
-    download_links_template: "__Download Links__: [Modern Variant](%s) | [Legacy Variant](%s) | [Intermediate Variant for transition](%s) "
+  overflow_message: "...(Visit project homepage to see full changelogs)"
+  prefix_commit_log: "**Commit log**: "
+  prefix_download_links: "__Download Links__: "

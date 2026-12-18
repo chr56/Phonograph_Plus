@@ -11,6 +11,12 @@ import kotlinx.serialization.Serializable
 data class ReleaseNoteConfig(
     @SerialName("max_kept_item_count")
     val maxKeptItemCount: Int,
+    @SerialName("github_url")
+    val githubUrl: String,
+    @SerialName("channels")
+    val channels: List<Channel>,
+    @SerialName("variants")
+    val variants: List<Variant>,
     @SerialName("changelog")
     val changelog: Changelog,
     @SerialName("links")
@@ -18,6 +24,40 @@ data class ReleaseNoteConfig(
     @SerialName("descriptions")
     val descriptions: Descriptions,
 ) {
+
+    fun parseChannel(name: String): Channel =
+        channels.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?: throw IllegalStateException("Channel $name not registered!")
+
+
+    fun channelWarningOf(channel: Channel): ChannelWarning? =
+        descriptions.channelWarnings.firstOrNull { it.channel.equals(channel.name, ignoreCase = true) }
+
+    @Serializable
+    data class Channel(
+        @SerialName("name")
+        val name: String,
+        @SerialName("tag_pattern")
+        val tagPattern: String,
+        @SerialName("flavor")
+        val flavor: String,
+        @SerialName("is_preview")
+        val isPreview: Boolean = false,
+    ) {
+
+        fun tagFor(version: String): String = String.format(tagPattern, version)
+
+    }
+
+    @Serializable
+    data class Variant(
+        @SerialName("name")
+        val name: String,
+        @SerialName("target")
+        val target: String,
+        @SerialName("build_type")
+        val buildType: String,
+    )
 
     @Serializable
     data class Changelog(
@@ -35,46 +75,38 @@ data class ReleaseNoteConfig(
 
     @Serializable
     data class Links(
-        @SerialName("github_repository_url")
-        val githubRepositoryUrl: String,
         @SerialName("download_asset_pattern")
         val downloadAssetPattern: String,
-        @SerialName("labels")
-        val labels: LinkLabels,
-    )
-
-    @Serializable
-    data class LinkLabels(
-        @SerialName("release")
-        val release: String,
-        @SerialName("modern")
-        val modern: String,
-        @SerialName("modernIntermediate")
-        val modernIntermediate: String,
-        @SerialName("legacy")
-        val legacy: String,
+        @SerialName("label_release")
+        val labelRelease: String,
+        @SerialName("label_pattern")
+        val labelPattern: String,
     )
 
     @Serializable
     data class Descriptions(
-        @SerialName("overflow_message")
-        val overflowMessage: String,
-        @SerialName("commit_log_prefix")
-        val commitLogPrefix: String,
-        @SerialName("version_warning_messages")
-        val versionWarningMessages: VersionWarningMessages,
+        @SerialName("channel_warning")
+        val channelWarnings: List<ChannelWarning>,
         @SerialName("signing_key_notice")
         val signingKeyNotice: LocalizedText,
         @SerialName("variants_section")
         val variantsSection: VariantsSection,
+        @SerialName("overflow_message")
+        val overflowMessage: String,
+        @SerialName("prefix_commit_log")
+        val prefixCommitLog: String,
+        @SerialName("prefix_download_links")
+        val prefixDownloadLinks: String,
     )
 
     @Serializable
-    data class VersionWarningMessages(
-        @SerialName("preview")
-        val preview: LocalizedText,
-        @SerialName("eap")
-        val eap: LocalizedText,
+    data class ChannelWarning(
+        @SerialName("channel")
+        val channel: String,
+        @SerialName("alert_level")
+        val alertLevel: String = "warning",
+        @SerialName("message")
+        val message: LocalizedText,
     )
 
     @Serializable
@@ -91,7 +123,5 @@ data class ReleaseNoteConfig(
         val title: String,
         @SerialName("body")
         val body: String,
-        @SerialName("download_links_template")
-        val downloadLinksTemplate: String,
     )
 }

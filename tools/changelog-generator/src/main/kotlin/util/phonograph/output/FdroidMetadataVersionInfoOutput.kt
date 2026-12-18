@@ -6,10 +6,14 @@ package util.phonograph.output
 
 import util.phonograph.model.OutputFormat
 import util.phonograph.model.ReleaseMetadata
+import util.phonograph.model.ReleaseNoteConfig
 import java.io.Writer
 
 
-class FdroidMetadataVersionInfoOutput(val model: ReleaseMetadata) : OutputFormat {
+class FdroidMetadataVersionInfoOutput(
+    val model: ReleaseMetadata,
+    private val channel: ReleaseNoteConfig.Channel,
+) : OutputFormat {
 
     companion object {
         private const val KEY_LATEST_VERSION_NAME = "latest_version_name"
@@ -23,7 +27,7 @@ class FdroidMetadataVersionInfoOutput(val model: ReleaseMetadata) : OutputFormat
         }
 
     override fun write(target: Writer) {
-        if (!model.channel.isPreview) {
+        if (!channel.isPreview) {
             target.write(generateFdroidMetadataVersionInfo(model))
         } else {
             println(" (${model.channel} channel, ignored!)")

@@ -9,10 +9,9 @@ import util.phonograph.model.Language
 import util.phonograph.model.OutputFormat
 import util.phonograph.model.ReleaseMetadata
 import util.phonograph.model.ReleaseNoteConfig
-import util.phonograph.model.TargetVariant
 import util.phonograph.model.VersionJson
-import util.phonograph.model.constants.downloadLink
-import util.phonograph.model.constants.releaseLink
+import util.phonograph.model.releaseLink
+import util.phonograph.model.variantDownloadLinks
 import util.phonograph.utils.jsonParser
 import java.io.File
 import java.io.Writer
@@ -27,7 +26,7 @@ class VersionJsonOutput(
 
     private fun ReleaseMetadata.toVersionJsonItem(): VersionJson.Item =
         VersionJson.Item(
-            channel = channel.favorName.lowercase(),
+            channel = resolvedChannel(config).flavor.lowercase(),
             versionName = version,
             versionCode = versionCode,
             date = timestamp,
@@ -39,24 +38,18 @@ class VersionJsonOutput(
         )
 
     private fun ReleaseMetadata.links(): List<VersionJson.Item.Link> {
-        return listOf(
+        val releaseLink =
             VersionJson.Item.Link(
-                name = config.links.labels.release,
-                url = releaseLink(config.links, tag)
-            ),
-            VersionJson.Item.Link(
-                name = config.links.labels.modern,
-                url = downloadLink(config.links, tag, version, variant(TargetVariant.MODERN))
-            ),
-            VersionJson.Item.Link(
-                name = config.links.labels.modernIntermediate,
-                url = downloadLink(config.links, tag, version, intermediateVariant())
-            ),
-            VersionJson.Item.Link(
-                name = config.links.labels.legacy,
-                url = downloadLink(config.links, tag, version, variant(TargetVariant.LEGACY))
+                name = config.links.labelRelease,
+                url = releaseLink(config.githubUrl, tag(config)),
             )
-        )
+        val variantLinks = variantDownloadLinks(config, this).map { link ->
+            VersionJson.Item.Link(
+                name = String.format(config.links.labelPattern, link.name),
+                url = link.url,
+            )
+        }
+        return listOf(releaseLink) + variantLinks
     }
 
     private fun updateVersionJson(oldVersionJson: VersionJson): VersionJson {

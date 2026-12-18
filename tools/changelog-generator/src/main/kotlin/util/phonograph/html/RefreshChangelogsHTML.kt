@@ -14,9 +14,10 @@ fun updateChangelogs(model: ReleaseMetadata, rootDir: File, config: ReleaseNoteC
     require(rootDir.exists() && rootDir.isDirectory)
 
     val notes = generateHTML(model)
+    val channel = model.resolvedChannel(config)
 
     for ((lang, note) in notes) {
-        if (model.channel.isPreview) {
+        if (channel.isPreview) {
             updatePreviewChangelog(rootDir, lang, note, config)
         } else {
             updateStableChangelog(rootDir, lang, note, config)
