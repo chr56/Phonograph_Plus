@@ -5,13 +5,12 @@
 package util.phonograph.output
 
 import util.phonograph.html.generateHTMLNoteMinify
+import util.phonograph.model.GitHubLinks
 import util.phonograph.model.Language
 import util.phonograph.model.OutputFormat
 import util.phonograph.model.ReleaseMetadata
 import util.phonograph.model.ReleaseNoteConfig
 import util.phonograph.model.VersionJson
-import util.phonograph.model.releaseLink
-import util.phonograph.model.variantDownloadLinks
 import util.phonograph.utils.jsonParser
 import java.io.File
 import java.io.Writer
@@ -38,12 +37,13 @@ class VersionJsonOutput(
         )
 
     private fun ReleaseMetadata.links(): List<VersionJson.Item.Link> {
+        val release = GitHubLinks(config.githubUrl).release(tag(config))
         val releaseLink =
             VersionJson.Item.Link(
                 name = config.links.labelRelease,
-                url = releaseLink(config.githubUrl, tag(config)),
+                url = release.url,
             )
-        val variantLinks = variantDownloadLinks(config, this).map { link ->
+        val variantLinks = release.variantDownloadLinks(config, this).map { link ->
             VersionJson.Item.Link(
                 name = link.label,
                 url = link.url,

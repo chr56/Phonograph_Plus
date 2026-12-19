@@ -5,11 +5,10 @@
 package util.phonograph.output
 
 import util.phonograph.formater.MarkdownFormater
+import util.phonograph.model.GitHubLinks
 import util.phonograph.model.OutputFormat
 import util.phonograph.model.ReleaseMetadata
 import util.phonograph.model.ReleaseNoteConfig
-import util.phonograph.model.compareLink
-import util.phonograph.model.variantDownloadLinks
 import util.phonograph.utils.dateString
 import java.io.Writer
 
@@ -45,10 +44,11 @@ class GitHubReleaseMarkdown(
     }
 
     override fun write(target: Writer) {
+        val release = GitHubLinks(config.githubUrl).release(metadata.tag(config))
 
         // Title
         target.append(
-            title(border("${metadata.tag(config)} ${dateString(metadata.timestamp)}"), 2)
+            title(border("${release.tag} ${dateString(metadata.timestamp)}"), 2)
         )
         target.append('\n')
 
@@ -75,11 +75,7 @@ class GitHubReleaseMarkdown(
         // Diff Link
         target.append(
             "${config.descriptions.prefixCommitLog} ${
-                compareLink(
-                    config.githubUrl,
-                    metadata.previousTag(config),
-                    metadata.tag(config)
-                )
+                release.compareFrom(metadata.previousTag(config))
             }"
         ).append('\n')
         target.append('\n')
@@ -95,7 +91,7 @@ class GitHubReleaseMarkdown(
         target.append('\n')
 
         // Download Links
-        val downloadLinks = variantDownloadLinks(config, metadata)
+        val downloadLinks = release.variantDownloadLinks(config, metadata)
         if (downloadLinks.isNotEmpty()) {
             target.append(config.descriptions.prefixDownloadLinks)
             target.append(downloadLinks.joinToString(" | ") { "[${it.variant}](${it.url})" })
