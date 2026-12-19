@@ -45,7 +45,7 @@ class VersionJsonOutput(
             )
         val variantLinks = variantDownloadLinks(config, this).map { link ->
             VersionJson.Item.Link(
-                name = String.format(config.links.labelPattern, link.name),
+                name = link.label,
                 url = link.url,
             )
         }

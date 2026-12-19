@@ -5,6 +5,7 @@
 package util.phonograph.model
 
 data class VariantDownloadLink(
-    val name: String,
+    val variant: String,
+    val label: String,
     val url: String,
 )

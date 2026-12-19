@@ -4,29 +4,29 @@ github_url: https://github.com/chr56/Phonograph_Plus
 
 channels:
   - name: "stable"
-    tag_pattern: "v%s"
+    tag_pattern: "v%{version}"
     flavor: "Stable"
   - name: "preview"
-    tag_pattern: "preview_%s"
+    tag_pattern: "preview_%{version}"
     flavor: "Preview"
     is_preview: true
   - name: "eap"
-    tag_pattern: "eap_%s"
+    tag_pattern: "eap_%{version}"
     flavor: "Next"
     is_preview: true
   - name: "lts"
-    tag_pattern: "v%s"
+    tag_pattern: "v%{version}"
     flavor: "Stable"
 
 variants:
   - name: "Modern"
-    target: "Modern"
+    identifier: "Modern%{channel_flavor}%{build_type}"
     build_type: "Release"
   - name: "Modern Intermediate"
-    target: "Modern"
+    identifier: "Modern%{channel_flavor}%{build_type}"
     build_type: "IntermediateRelease"
   - name: "Legacy"
-    target: "Legacy"
+    identifier: "Legacy%{channel_flavor}%{build_type}"
     build_type: "Release"
 
 changelog:
@@ -35,9 +35,9 @@ changelog:
     zh: app/src/main/assets/changelog-ZH-CN.html
 
 links:
-  download_asset_pattern: PhonographPlus_%s_%s.apk
+  download_asset_pattern: "PhonographPlus_%{version}_%{variant_identifier}.apk"
   label_release: Github Release (Website)
-  label_pattern: Github Release %s Variant APK (File Download Link)
+  label_pattern: "Github Release %{variant_name} Variant APK (File Download Link)"
 
 descriptions:
   channel_warning:

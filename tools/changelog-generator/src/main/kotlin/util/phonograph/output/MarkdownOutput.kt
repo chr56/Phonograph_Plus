@@ -98,7 +98,7 @@ class GitHubReleaseMarkdown(
         val downloadLinks = variantDownloadLinks(config, metadata)
         if (downloadLinks.isNotEmpty()) {
             target.append(config.descriptions.prefixDownloadLinks)
-            target.append(downloadLinks.joinToString(" | ") { "[${it.name}](${it.url})" })
+            target.append(downloadLinks.joinToString(" | ") { "[${it.variant}](${it.url})" })
             target.append('\n')
         }
     }

@@ -6,6 +6,9 @@ package util.phonograph.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import util.phonograph.utils.TemplateContext
+import util.phonograph.utils.with
+import util.phonograph.utils.version
 
 @Serializable
 data class ReleaseNoteConfig(
@@ -32,8 +35,8 @@ data class ReleaseNoteConfig(
             "Release channel names must be unique: ${channels.joinToString { it.name }}"
         }
         for (channel in channels) with(channel) {
-            require(tagPattern.contains("%s")) {
-                "Channel '$name' tag_pattern '$tagPattern' must contain placeholder"
+            require(tagPattern.contains("%{version}")) {
+                "Channel '$name' tag_pattern '$tagPattern' must contain %{version}"
             }
         }
 
@@ -68,7 +71,11 @@ data class ReleaseNoteConfig(
         val isPreview: Boolean = false,
     ) {
 
-        fun tagFor(version: String): String = String.format(tagPattern, version)
+        fun tagFor(version: String): String =
+            TemplateContext()
+                .version(version)
+                .with(this)
+                .render(tagPattern)
 
     }
 
@@ -76,8 +83,8 @@ data class ReleaseNoteConfig(
     data class Variant(
         @SerialName("name")
         val name: String,
-        @SerialName("target")
-        val target: String,
+        @SerialName("identifier")
+        val identifier: String,
         @SerialName("build_type")
         val buildType: String,
     )
