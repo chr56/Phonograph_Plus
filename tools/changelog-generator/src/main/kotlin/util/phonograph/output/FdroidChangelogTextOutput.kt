@@ -26,7 +26,7 @@ class FdroidChangelogTextOutput(
     private fun generateFdroidMetadataChangelogText(model: ReleaseMetadata, language: Language): String =
         buildString {
             appendLine("<b>${model.version}(${model.versionCode}) ${dateString(model.timestamp)}</b>")
-            val lines = model.language(language).items
+            val lines = model.note(language).items
             for (line in lines) {
                 appendLine("- $line")
             }

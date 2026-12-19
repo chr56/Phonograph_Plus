@@ -13,28 +13,28 @@ import java.io.File
 fun updateChangelogs(model: ReleaseMetadata, rootDir: File, config: ReleaseNoteConfig) {
     require(rootDir.exists() && rootDir.isDirectory)
 
-    val notes = generateHTML(model)
+    val notes = generateHTML(model, config)
     val channel = model.resolvedChannel(config)
 
     for ((lang, note) in notes) {
         if (channel.isPreview) {
-            updatePreviewChangelog(rootDir, lang, note, config)
+            updatePreviewChangelog(rootDir, lang, note)
         } else {
-            updateStableChangelog(rootDir, lang, note, config)
+            updateStableChangelog(rootDir, lang, note)
         }
     }
 
 }
 
-fun updateStableChangelog(rootDir: File, lang: Language, releaseNote: String, config: ReleaseNoteConfig) {
-    updateChangelog(changelogFile(rootDir, lang, config)) { changelogHTML ->
+fun updateStableChangelog(rootDir: File, lang: Language, releaseNote: String) {
+    updateChangelog(changelogFile(rootDir, lang)) { changelogHTML ->
         changelogHTML.clearPreviewChangelog()
         changelogHTML.insertLatestChangelog(releaseNote.lines())
     }
 }
 
-fun updatePreviewChangelog(rootDir: File, lang: Language, releaseNote: String, config: ReleaseNoteConfig) {
-    updateChangelog(changelogFile(rootDir, lang, config)) { changelogHTML ->
+fun updatePreviewChangelog(rootDir: File, lang: Language, releaseNote: String) {
+    updateChangelog(changelogFile(rootDir, lang)) { changelogHTML ->
         changelogHTML.insertPreviewChangelog(releaseNote.lines())
     }
 }
@@ -52,8 +52,5 @@ private inline fun updateChangelog(file: File, block: (ChangelogsHTML) -> Unit) 
     }
 }
 
-fun changelogFile(rootDir: File, lang: Language, config: ReleaseNoteConfig): File =
-    when (lang) {
-        Language.EN -> File(rootDir, config.changelog.paths.en)
-        Language.ZH -> File(rootDir, config.changelog.paths.zh)
-    }
+fun changelogFile(rootDir: File, lang: Language): File =
+    File(rootDir, requireNotNull(lang.changelogPath))

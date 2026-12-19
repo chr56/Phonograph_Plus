@@ -21,17 +21,12 @@ class VersionJson(
         @SerialName(VERSION_CODE) val versionCode: Int,
         @SerialName(DATE) val date: Long,
         @SerialName(LINK) val link: List<Link>,
-        @SerialName(RELEASE_NOTE) val releaseNote: ReleaseNote,
+        @SerialName(RELEASE_NOTE) val releaseNote: Map<String, String>,
     ) {
         @Serializable
         class Link(
             @SerialName(LINK_NAME) val name: String,
             @SerialName(LINK_URI) val url: String,
-        )
-        @Serializable
-        class ReleaseNote(
-            @SerialName(ZH_CN) val zh: String,
-            @SerialName(EN) val en: String,
         )
     }
 }
@@ -45,5 +40,3 @@ private const val LINK = "link"
 private const val LINK_NAME = "name"
 private const val LINK_URI = "uri"
 private const val RELEASE_NOTE = "releaseNote"
-private const val ZH_CN = "zh-cn"
-private const val EN = "en"

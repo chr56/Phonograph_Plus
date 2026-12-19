@@ -20,8 +20,8 @@ data class ReleaseNoteConfig(
     val channels: List<Channel>,
     @SerialName("variants")
     val variants: List<Variant>,
-    @SerialName("changelog")
-    val changelog: Changelog,
+    @SerialName("languages")
+    val languages: List<Language>,
     @SerialName("links")
     val links: Links,
     @SerialName("descriptions")
@@ -90,20 +90,6 @@ data class ReleaseNoteConfig(
     )
 
     @Serializable
-    data class Changelog(
-        @SerialName("paths")
-        val paths: ChangelogPaths,
-    )
-
-    @Serializable
-    data class ChangelogPaths(
-        @SerialName("en")
-        val en: String,
-        @SerialName("zh")
-        val zh: String,
-    )
-
-    @Serializable
     data class Links(
         @SerialName("download_asset_pattern")
         val downloadAssetPattern: String,
@@ -137,14 +123,6 @@ data class ReleaseNoteConfig(
         val alertLevel: String = "warning",
         @SerialName("message")
         val message: LocalizedText,
-    )
-
-    @Serializable
-    data class LocalizedText(
-        @SerialName("en")
-        val en: String,
-        @SerialName("zh")
-        val zh: String,
     )
 
     @Serializable

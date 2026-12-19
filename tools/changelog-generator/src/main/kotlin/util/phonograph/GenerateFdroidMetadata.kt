@@ -17,10 +17,10 @@ private const val FDROID_METADATA_VERSION_INFO = "fdroid.properties"
 
 fun generateFdroidMetadata(model: ReleaseMetadata, rootPath: String, config: ReleaseNoteConfig) {
     println("Processing...")
-    for (lang in Language.entries) {
+    for (lang in model.availableLanguages(config)) {
         val output = FdroidChangelogTextOutput(model, lang, config)
         val targetFile = targetFile(rootPath, lang, model.versionCode)
-        println("> Processing For ${lang.displayName}...")
+        println("> Processing For ${lang.id}...")
         writeToFile(output.write(), targetFile)
     }
     val metadata = FdroidMetadataVersionInfoOutput(model, model.resolvedChannel(config)).write()
@@ -44,4 +44,4 @@ private fun targetFile(rootPath: String, lang: Language, versionCode: Int): File
 }
 
 private fun targetPath(rootPath: String, lang: Language) =
-    "$rootPath/fastlane/metadata/android/${lang.fullCode}/changelogs"
+    "$rootPath/fastlane/metadata/android/${lang.locale}/changelogs"

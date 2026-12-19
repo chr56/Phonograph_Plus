@@ -29,10 +29,15 @@ variants:
     identifier: "Legacy%{channel_flavor}%{build_type}"
     build_type: "Release"
 
-changelog:
-  paths:
-    en: app/src/main/assets/changelog.html
-    zh: app/src/main/assets/changelog-ZH-CN.html
+languages:
+  - id: en
+    locale: en-US
+    json_key: en
+    changelog_path: app/src/main/assets/changelog.html
+  - id: zh
+    locale: zh-CN
+    json_key: zh-cn
+    changelog_path: app/src/main/assets/changelog-ZH-CN.html
 
 links:
   download_asset_pattern: "PhonographPlus_%{version}_%{variant_identifier}.apk"

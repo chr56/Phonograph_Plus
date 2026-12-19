@@ -6,11 +6,12 @@ package util.phonograph
 
 import util.phonograph.html.generateHTML
 import util.phonograph.model.ReleaseMetadata
+import util.phonograph.model.ReleaseNoteConfig
 
-fun generateHtml(model: ReleaseMetadata) {
-    val html = generateHTML(model)
+fun generateHtml(model: ReleaseMetadata, config: ReleaseNoteConfig) {
+    val html = generateHTML(model, config)
     for ((lang, text) in html) {
-        println("lang $lang:")
+        println("Language ${lang.id}(${lang.locale}):")
         println(text)
     }
 }

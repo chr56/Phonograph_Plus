@@ -6,7 +6,6 @@ package util.phonograph.output
 
 import util.phonograph.html.generateHTMLNoteMinify
 import util.phonograph.model.GitHubLinks
-import util.phonograph.model.Language
 import util.phonograph.model.OutputFormat
 import util.phonograph.model.ReleaseMetadata
 import util.phonograph.model.ReleaseNoteConfig
@@ -30,10 +29,9 @@ class VersionJsonOutput(
             versionCode = versionCode,
             date = timestamp,
             link = links(),
-            releaseNote = VersionJson.Item.ReleaseNote(
-                zh = generateHTMLNoteMinify(this, Language.ZH),
-                en = generateHTMLNoteMinify(this, Language.EN),
-            )
+            releaseNote = availableLanguages(config).associate {
+                it.jsonKey to generateHTMLNoteMinify(this, it)
+            }
         )
 
     private fun ReleaseMetadata.links(): List<VersionJson.Item.Link> {

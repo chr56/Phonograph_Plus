@@ -33,7 +33,7 @@ fun process(command: String, parameters: List<String>) {
             CMD_GENERATE_GITHUB_RELEASE_NOTE -> generateGithubReleaseNote(model, "$rootPath/${parameters[2]}", config)
             CMD_GENERATE_ESCAPED_MARKDOWN    -> generateEscapedMarkdownReleaseNote(model, "$rootPath/${parameters[2]}", config)
             CMD_GENERATE_VERSION_JSON        -> generateVersionJson(model, "$rootPath/${parameters[2]}", config)
-            CMD_GENERATE_HTML                -> generateHtml(model)
+            CMD_GENERATE_HTML                -> generateHtml(model, config)
             CMD_GENERATE_FDROID_METADATA     -> generateFdroidMetadata(model, rootPath, config)
             CMD_REFRESH_CHANGELOGS           -> updateChangelogs(model, File(rootPath), config)
             else                             -> println("Unknown command")
