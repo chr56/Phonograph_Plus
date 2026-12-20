@@ -45,17 +45,24 @@ interface SystemBarsController {
 
 }
 
-fun createSystemBarsController(force: Boolean): SystemBarsController =
-    when {
-        SDK_INT >= 35 -> SystemBarsControllerEdgeToEdge()
-        SDK_INT >= 30 -> if (force) SystemBarsControllerEdgeToEdge() else SystemBarsControllerApi30()
+fun createSystemBarsController(force: Boolean): SystemBarsController {
+    if (SDK_INT < 21) return SystemBarsControllerBase()
+
+    val controller = when {
+        SDK_INT >= 30 -> SystemBarsControllerApi30()
         SDK_INT >= 29 -> SystemBarsControllerApi29()
         SDK_INT >= 28 -> SystemBarsControllerApi28()
         SDK_INT >= 26 -> SystemBarsControllerApi26()
         SDK_INT >= 23 -> SystemBarsControllerApi23()
-        SDK_INT >= 21 -> SystemBarsControllerApi21()
-        else          -> SystemBarsControllerBase()
+        else          -> SystemBarsControllerApi21()
     }
+
+    return if (force || SDK_INT >= 35) {
+        SystemBarsControllerEdgeToEdge(controller)
+    } else {
+        controller
+    }
+}
 
 open class SystemBarsControllerBase : SystemBarsController {
     override fun enableEdgeToEdge(window: Window, view: View) {}
@@ -117,14 +124,12 @@ open class SystemBarsControllerApi23 : SystemBarsControllerApi21() {
         nightMode: Boolean,
     ) {
         window.statusBarColor = statusBarColor
-        window.navigationBarColor = if (nightMode) navigationBarColorDark else navigationBarColorLight
+        window.navigationBarColor = if (nightMode) darkSystemBarScrim else navigationBarColorLight
         WindowInsetsControllerCompat(window, view).run {
             isAppearanceLightStatusBars = shouldEnableLightForeground(statusBarColor, nightMode)
         }
     }
 
-    private val navigationBarColorLight = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
-    private val navigationBarColorDark = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
 }
 
 @RequiresApi(26)
@@ -186,22 +191,24 @@ open class SystemBarsControllerApi30 : SystemBarsControllerApi29() {
     }
 }
 
-@RequiresApi(30)
-open class SystemBarsControllerEdgeToEdge : SystemBarsControllerApi30() {
+@RequiresApi(21)
+open class SystemBarsControllerEdgeToEdge(
+    private val delegate: SystemBarsController,
+) : SystemBarsControllerBase() {
     override val appManagedSystemBarBackgrounds = true
 
     @Suppress("DEPRECATION")
     override fun enableEdgeToEdge(window: Window, view: View) {
-        stretchToEdge(window)
-        window.attributes.layoutInDisplayCutoutMode =
-            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        delegate.enableEdgeToEdge(window, view)
 
-        // Disable vanilla drawing
-        window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = Color.TRANSPARENT
+        // Keep a dark scrim where the system only supports white icons.
+        window.statusBarColor = if (SDK_INT >= 23) Color.TRANSPARENT else darkSystemBarScrim
+        window.navigationBarColor = if (SDK_INT >= 26) Color.TRANSPARENT else darkSystemBarScrim
 
-        window.isStatusBarContrastEnforced = false
-        window.isNavigationBarContrastEnforced = false
+        if (SDK_INT >= 29) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
     }
 
     override fun updateSystemBars(

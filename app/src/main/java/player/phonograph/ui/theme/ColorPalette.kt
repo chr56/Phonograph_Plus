@@ -8,9 +8,13 @@ import util.theme.materials.MaterialColor
 import androidx.annotation.RequiresApi
 import android.R
 import android.content.Context
+import android.graphics.Color
 import android.os.Build
 
 const val translucentScrim: Int = 64 shl 24 // Color.argb(64, 0, 0, 0)
+
+val navigationBarColorLight = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+val darkSystemBarScrim = Color.argb(0x80, 0x1B, 0x1B, 0x1B)
 
 object ColorPalette {
 

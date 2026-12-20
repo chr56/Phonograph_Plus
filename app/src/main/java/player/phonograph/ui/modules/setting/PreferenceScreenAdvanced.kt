@@ -59,7 +59,7 @@ fun PreferenceScreenAdvanced() {
                 BooleanPreference(
                     key = Keys.forceEnableEdgeToEdge,
                     title = "Force enable edge to edge",
-                    summary = "Enable full edge to edge for Android 11 and later.",
+                    summary = "Enable app-managed system bar backgrounds on all Android versions. Restart the app to apply.",
                 )
             }
         }
