@@ -135,6 +135,8 @@ abstract class AbsPlayerFragment :
         setupMainContent()
         setupToolbar()
 
+        lastStatusBarColor?.let { color -> frame.statusBarOverlay?.setBackgroundColor(color) }
+
         observeState()
         forceChangeColor(themeFooterColor(requireContext()))
         panelViewModel.updateStatusbarTransparent(frame.preferTransparentStatusbar)
@@ -315,6 +317,18 @@ abstract class AbsPlayerFragment :
             }
         } else {
             toolbar.visibility = if (visibility) View.VISIBLE else View.GONE
+        }
+    }
+    //endregion
+
+    //region System Bars
+    private var lastStatusBarColor: Int? = null
+
+    fun onStatusBarColorChanged(@ColorInt color: Int) {
+        lastStatusBarColor = color
+
+        if (view != null) {
+            frame.statusBarOverlay?.setBackgroundColor(color)
         }
     }
     //endregion
@@ -547,6 +561,8 @@ abstract class AbsPlayerFragment :
 
         val coloredBackground: View
         val coloredBackgroundOverlay: View
+
+        val statusBarOverlay: View?
 
         val preferTransparentStatusbar: Boolean
         val preferColoredToolbar: Boolean

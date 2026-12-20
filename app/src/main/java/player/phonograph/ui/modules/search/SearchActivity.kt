@@ -21,7 +21,6 @@ import player.phonograph.settings.Keys
 import player.phonograph.settings.Settings
 import player.phonograph.ui.modules.panel.AbsSlidingMusicPanelActivity
 import player.phonograph.ui.modules.popup.OptionsPopup
-import player.phonograph.ui.theme.SystemBarsControllerDelegate
 import player.phonograph.ui.theme.ThemeSettingsDelegate.accentColor
 import player.phonograph.ui.theme.ThemeSettingsDelegate.primaryColor
 import player.phonograph.ui.theme.getTintedDrawable
@@ -90,7 +89,7 @@ class SearchActivity : AbsSlidingMusicPanelActivity(), SearchView.OnQueryTextLis
         setUpToolBar()
         setUpPager()
 
-        SystemBarsControllerDelegate.updateSystemBarsColor(this, darkenColor(primaryColor()), Color.TRANSPARENT)
+        updateSystemBarsColor(darkenColor(primaryColor()), Color.TRANSPARENT)
 
         observe(viewModel.query) { text -> searchView?.setQuery(text, false) }
         observe(Settings(this@SearchActivity)[Keys.disableRealTimeSearch].flow) { disableRealTimeSearch = it }

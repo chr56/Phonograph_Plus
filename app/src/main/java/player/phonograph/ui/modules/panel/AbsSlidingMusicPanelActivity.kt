@@ -14,10 +14,9 @@ import player.phonograph.settings.Settings
 import player.phonograph.ui.modules.player.AbsPlayerFragment
 import player.phonograph.ui.modules.player.MiniPlayerFragment
 import player.phonograph.ui.modules.player.style.buildPlayerFragment
-import player.phonograph.ui.theme.SystemBarsControllerDelegate
-import player.phonograph.ui.theme.SystemBarsControllerDelegate.translucentScrim
 import player.phonograph.ui.theme.ThemeSettingsDelegate.primaryColor
 import player.phonograph.ui.theme.themeFooterColor
+import player.phonograph.ui.theme.translucentScrim
 import player.phonograph.ui.util.SlidingUpPanelSwitchHelper
 import player.phonograph.ui.util.isOrientationLandscape
 import player.phonograph.ui.util.observe
@@ -61,6 +60,8 @@ abstract class AbsSlidingMusicPanelActivity :
     private val panelBinding: SlidingMusicPanelLayoutBinding get() = _panelBinding!!
 
     private var bottomNavigationBarHeight: Int = 0
+
+    private var lastStatusBarColor: Int? = null
 
     private val slidingUpPanelLayout: SlidingUpPanelLayout get() = panelBinding.slidingLayout
 
@@ -133,7 +134,7 @@ abstract class AbsSlidingMusicPanelActivity :
         }
 
         // states
-        SystemBarsControllerDelegate.updateSystemBarsColor(this, darkenColor(primaryColor()), primaryColor())
+        updateSystemBarsColor(darkenColor(primaryColor()), primaryColor())
         observe(queueViewModel.queue) { queue -> panelViewModel.updateMiniPlayerVisibility(hidden = queue.isEmpty()) }
         observe(panelViewModel.colorChange) { (oldColor, newColor) ->
             if (slidingUpPanelLayout.panelState == PanelState.EXPANDED) {
@@ -166,6 +167,16 @@ abstract class AbsSlidingMusicPanelActivity :
             executePendingTransactions()
         }
         playerFragment = fragment
+
+        lastStatusBarColor?.let { fragment.onStatusBarColorChanged(it) }
+    }
+
+    override fun onSystemBarsColorChanged(statusBarColor: Int, navigationBarColor: Int) {
+        super.onSystemBarsColorChanged(statusBarColor, navigationBarColor)
+        lastStatusBarColor = statusBarColor
+
+        panelBinding.navigationBar.setBackgroundColor(navigationBarColor)
+        playerFragment?.onStatusBarColorChanged(statusBarColor)
     }
 
     //region PanelSlideListener
@@ -181,7 +192,7 @@ abstract class AbsSlidingMusicPanelActivity :
             } else {
                 argbEvaluator.evaluate(slideOffset, from, to) as Int
             }
-        SystemBarsControllerDelegate.updateSystemBarsColor(this, statusbarColor, navigationbarColor)
+        updateSystemBarsColor(statusbarColor, navigationbarColor)
     }
 
     override fun onPanelStateChanged(panel: View, previousState: PanelState, newState: PanelState) {
@@ -272,7 +283,7 @@ abstract class AbsSlidingMusicPanelActivity :
                     } else {
                         Color.TRANSPARENT
                     }
-                    SystemBarsControllerDelegate.updateSystemBarsColor(this, statusbarColor, translucentScrim)
+                    updateSystemBarsColor(statusbarColor, translucentScrim)
                 }
                 animator.start()
             }

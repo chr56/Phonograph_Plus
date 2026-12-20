@@ -113,6 +113,7 @@ class CardPlayerFragment : AbsPlayerFragment() {
         override val playbackControlsContainer get() = binding.playbackControlsFragment
         override val coloredBackground get() = binding.colorBackground
         override val coloredBackgroundOverlay get() = binding.colorBackgroundOverlay
+        override val statusBarOverlay: View? get() = null
         override val playerPanel get() = binding.playerPanel
 
         override val preferTransparentStatusbar: Boolean = true
@@ -167,6 +168,7 @@ class CardPlayerFragment : AbsPlayerFragment() {
         override val playbackControlsContainer get() = binding.playbackControlsFragment
         override val coloredBackground get() = binding.colorBackground
         override val coloredBackgroundOverlay get() = binding.colorBackgroundOverlay
+        override val statusBarOverlay: View? get() = null
         override val playerPanel get() = binding.playerPanel
 
         override val preferTransparentStatusbar: Boolean = true
@@ -229,6 +231,7 @@ class CardPlayerFragment : AbsPlayerFragment() {
         override val playbackControlsContainer get() = binding.playbackControlsFragment
         override val coloredBackground get() = binding.colorBackground
         override val coloredBackgroundOverlay get() = binding.colorBackgroundOverlay
+        override val statusBarOverlay: View? get() = null
         override val playerPanel get() = binding.playerPanel
 
         override val preferTransparentStatusbar: Boolean = true

@@ -26,7 +26,6 @@ import player.phonograph.ui.modules.panel.AbsSlidingMusicPanelActivity
 import player.phonograph.ui.resource.Durations
 import player.phonograph.ui.resource.readableYear
 import player.phonograph.ui.resource.songCountString
-import player.phonograph.ui.theme.SystemBarsControllerDelegate
 import player.phonograph.ui.theme.ThemeSettingsDelegate.accentColor
 import player.phonograph.ui.theme.ThemeSettingsDelegate.primaryColor
 import player.phonograph.ui.theme.getTintedDrawable
@@ -177,7 +176,7 @@ class AlbumDetailActivity : AbsSlidingMusicPanelActivity(), PaletteColorProvider
 
         val statusBarColor = darkenColor(color)
         val navigationBarColor = if (panelViewModel.isMiniPlayerHidden.value) Color.TRANSPARENT else color
-        SystemBarsControllerDelegate.updateSystemBarsColor(this, statusBarColor, navigationBarColor)
+        updateSystemBarsColor(statusBarColor, navigationBarColor)
         panelViewModel.updateActivityColor(color)
 
         viewBinding.recyclerView.setUpFastScrollRecyclerViewColor(this, color)

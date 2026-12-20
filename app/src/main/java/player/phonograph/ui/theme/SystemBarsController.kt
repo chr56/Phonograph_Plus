@@ -23,6 +23,11 @@ import android.view.WindowManager
 
 interface SystemBarsController {
     /**
+     * SystemBar backgrounds should be drawn by app itself.
+     */
+    val appManagedSystemBarBackgrounds: Boolean  get() = false
+
+    /**
      * set up windows and cutoff behavior to enable Edge-To-Edge.
      */
     fun enableEdgeToEdge(window: Window, view: View)
@@ -34,7 +39,7 @@ interface SystemBarsController {
      * @param nightMode current night mode (dark color scheme)
      */
     fun updateSystemBars(
-        window: Window, view: View, stubs: SystemBarsStubs,
+        window: Window, view: View,
         @ColorInt statusBarColor: Int, @ColorInt navigationBarColor: Int, nightMode: Boolean,
     )
 
@@ -56,7 +61,7 @@ open class SystemBarsControllerBase : SystemBarsController {
     override fun enableEdgeToEdge(window: Window, view: View) {}
 
     override fun updateSystemBars(
-        window: Window, view: View, stubs: SystemBarsStubs,
+        window: Window, view: View,
         statusBarColor: Int, navigationBarColor: Int, nightMode: Boolean,
     ) {
     }
@@ -90,7 +95,6 @@ open class SystemBarsControllerApi21 : SystemBarsControllerBase() {
     override fun updateSystemBars(
         window: Window,
         view: View,
-        stubs: SystemBarsStubs,
         statusBarColor: Int,
         navigationBarColor: Int,
         nightMode: Boolean,
@@ -108,7 +112,7 @@ open class SystemBarsControllerApi23 : SystemBarsControllerApi21() {
 
     @Suppress("DEPRECATION")
     override fun updateSystemBars(
-        window: Window, view: View, stubs: SystemBarsStubs,
+        window: Window, view: View,
         statusBarColor: Int, navigationBarColor: Int,
         nightMode: Boolean,
     ) {
@@ -128,7 +132,7 @@ open class SystemBarsControllerApi26 : SystemBarsControllerApi23() {
 
     @Suppress("DEPRECATION")
     override fun updateSystemBars(
-        window: Window, view: View, stubs: SystemBarsStubs,
+        window: Window, view: View,
         statusBarColor: Int, navigationBarColor: Int,
         nightMode: Boolean,
     ) {
@@ -155,7 +159,7 @@ open class SystemBarsControllerApi29 : SystemBarsControllerApi28() {
 
     @Suppress("DEPRECATION")
     override fun updateSystemBars(
-        window: Window, view: View, stubs: SystemBarsStubs,
+        window: Window, view: View,
         statusBarColor: Int, navigationBarColor: Int,
         nightMode: Boolean,
     ) {
@@ -184,6 +188,8 @@ open class SystemBarsControllerApi30 : SystemBarsControllerApi29() {
 
 @RequiresApi(30)
 open class SystemBarsControllerEdgeToEdge : SystemBarsControllerApi30() {
+    override val appManagedSystemBarBackgrounds = true
+
     @Suppress("DEPRECATION")
     override fun enableEdgeToEdge(window: Window, view: View) {
         stretchToEdge(window)
@@ -199,16 +205,10 @@ open class SystemBarsControllerEdgeToEdge : SystemBarsControllerApi30() {
     }
 
     override fun updateSystemBars(
-        window: Window, view: View, stubs: SystemBarsStubs,
+        window: Window, view: View,
         statusBarColor: Int, navigationBarColor: Int,
         nightMode: Boolean,
     ) {
-        with(stubs) {
-            statusbar(view)?.setBackgroundColor(statusBarColor)
-            statusbarOverlay(view)?.setBackgroundColor(statusBarColor)
-            navigationbar(view)?.setBackgroundColor(navigationBarColor)
-        }
-
         WindowInsetsControllerCompat(window, view).run {
             isAppearanceLightStatusBars = shouldEnableLightForeground(statusBarColor, nightMode)
             isAppearanceLightNavigationBars = shouldEnableLightForeground(navigationBarColor, nightMode)

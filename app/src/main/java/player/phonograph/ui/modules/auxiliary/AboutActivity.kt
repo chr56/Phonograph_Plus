@@ -15,7 +15,6 @@ import player.phonograph.settings.Keys
 import player.phonograph.settings.Settings
 import player.phonograph.ui.basis.ThemeActivity
 import player.phonograph.ui.modules.upgrade.UpgradeActivity
-import player.phonograph.ui.theme.SystemBarsControllerDelegate
 import player.phonograph.ui.theme.ThemeSettingsDelegate.isNightTheme
 import player.phonograph.ui.theme.ThemeSettingsDelegate.primaryColor
 import player.phonograph.ui.util.applyWindowInsetsAsBottomView
@@ -46,7 +45,7 @@ class AboutActivity : ThemeActivity() {
 
         binding = ActivityAboutBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        SystemBarsControllerDelegate.updateSystemBarsColor(this, darkenColor(primaryColor()), Color.TRANSPARENT)
+        updateSystemBarsColor(darkenColor(primaryColor()), Color.TRANSPARENT)
 
         setUpViews()
     }

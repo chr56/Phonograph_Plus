@@ -13,7 +13,6 @@ import player.phonograph.model.CrashReport.Constant.CRASH_TYPE_INTERNAL_ERROR
 import player.phonograph.settings.Settings
 import player.phonograph.ui.basis.ThemeActivity
 import player.phonograph.ui.modules.setting.SettingsActivity
-import player.phonograph.ui.theme.SystemBarsControllerDelegate
 import player.phonograph.ui.theme.ThemeSettingsDelegate.accentColor
 import player.phonograph.ui.theme.defaultTextColor
 import player.phonograph.ui.theme.getTintedDrawable
@@ -211,7 +210,7 @@ class CrashActivity : ThemeActivity() {
 
     private fun setupTheme() {
         // System UI
-        SystemBarsControllerDelegate.updateSystemBarsColor(this, colorPrimaryDeep, Color.TRANSPARENT)
+        updateSystemBarsColor(colorPrimaryDeep, Color.TRANSPARENT)
 
         // toolbar theme
         binding.toolbar.apply {

@@ -11,8 +11,9 @@ import player.phonograph.model.ui.GeneralTheme.Companion.THEME_DARK
 import player.phonograph.model.ui.GeneralTheme.Companion.THEME_LIGHT
 import player.phonograph.ui.basis.ComposeActivity
 import player.phonograph.ui.theme.SystemBarsControllerDelegate
-import player.phonograph.ui.theme.SystemBarsControllerDelegate.translucentScrim
 import player.phonograph.ui.theme.ThemeSettingsDelegate
+import player.phonograph.ui.theme.translucentScrim
+import player.phonograph.ui.theme.updateTaskDescriptionColor
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Colors
 import androidx.compose.material.MaterialTheme
@@ -155,7 +156,7 @@ private fun AutoSystemBarsColor(color: Color) {
             SystemBarsControllerDelegate.updateSystemBarsColor(
                 context, statusBarColor = color.toArgb(), navigationBarColor = translucentScrim
             )
-            SystemBarsControllerDelegate.updateTaskDescriptionColor(
+            updateTaskDescriptionColor(
                 context, color = color.toArgb()
             )
         }
