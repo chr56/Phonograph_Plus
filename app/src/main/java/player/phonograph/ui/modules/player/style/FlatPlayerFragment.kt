@@ -129,13 +129,6 @@ class FlatPlayerFragment : AbsPlayerFragment() {
         }
 
         override fun applyWindowInsect() {
-            ViewCompat.setOnApplyWindowInsetsListener(binding.statusBarOverlay) { view, windowInsets ->
-                val insets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
-                view.updateLayoutParams<MarginLayoutParams> {
-                    height = insets.top
-                }
-                WindowInsetsCompat.CONSUMED
-            }
         }
 
         private var lastControllerHeight = -1
@@ -240,13 +233,6 @@ class FlatPlayerFragment : AbsPlayerFragment() {
         }
 
         override fun applyWindowInsect() {
-            ViewCompat.setOnApplyWindowInsetsListener(binding.statusBarPadding) { view, windowInsets ->
-                val insets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
-                view.updateLayoutParams<MarginLayoutParams> {
-                    height = insets.top
-                }
-                WindowInsetsCompat.CONSUMED
-            }
             ViewCompat.setOnApplyWindowInsetsListener(binding.playerContentContainer) { view, windowInsets ->
                 val insets = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars())
                 view.updateLayoutParams<MarginLayoutParams> {

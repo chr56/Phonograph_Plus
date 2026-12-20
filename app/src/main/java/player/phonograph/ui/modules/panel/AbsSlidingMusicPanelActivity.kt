@@ -125,6 +125,15 @@ abstract class AbsSlidingMusicPanelActivity :
         ViewCompat.setOnApplyWindowInsetsListener(panelBinding.root) { view, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
             bottomNavigationBarHeight = insets.bottom
+
+            panelBinding.navigationBar.apply {
+                if (layoutParams.height != insets.bottom) {
+                    updateLayoutParams {
+                        height = insets.bottom
+                    }
+                }
+            }
+
             updatePanelHiddenState(panelViewModel.isMiniPlayerHidden.value)
             view.updateLayoutParams<MarginLayoutParams> {
                 rightMargin = insets.right

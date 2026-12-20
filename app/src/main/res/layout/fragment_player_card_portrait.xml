@@ -60,7 +60,7 @@
                 android:background="@drawable/toolbar_gradient"
                 android:orientation="vertical">
 
-                <FrameLayout
+                <player.phonograph.ui.views.StatusBarView
                     android:id="@+id/status_bar_padding"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/status_bar_height"

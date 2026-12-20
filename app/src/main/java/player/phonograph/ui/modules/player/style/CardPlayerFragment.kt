@@ -136,13 +136,6 @@ class CardPlayerFragment : AbsPlayerFragment() {
         }
 
         override fun applyWindowInsect() {
-            ViewCompat.setOnApplyWindowInsetsListener(binding.statusBarPadding) { view, windowInsets ->
-                val insets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
-                view.updateLayoutParams<MarginLayoutParams> {
-                    height = insets.top
-                }
-                WindowInsetsCompat.CONSUMED
-            }
         }
 
         override fun adjustHeight() {
@@ -251,13 +244,6 @@ class CardPlayerFragment : AbsPlayerFragment() {
         }
 
         override fun applyWindowInsect() {
-            ViewCompat.setOnApplyWindowInsetsListener(binding.statusBarPadding) { view, windowInsets ->
-                val insets = windowInsets.getInsets(WindowInsetsCompat.Type.statusBars())
-                view.updateLayoutParams<MarginLayoutParams> {
-                    height = insets.top
-                }
-                WindowInsetsCompat.CONSUMED
-            }
             ViewCompat.setOnApplyWindowInsetsListener(binding.playerContentContainer) { view, windowInsets ->
                 val insets = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars())
                 view.updateLayoutParams<MarginLayoutParams> {
