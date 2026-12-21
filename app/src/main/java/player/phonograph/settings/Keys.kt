@@ -226,6 +226,10 @@ object Keys {
     //<editor-fold desc="Compatibility">
     val alwaysUseMediaSessionToDisplayCover
         get() = PrimitiveKey<Boolean>(booleanPK("always_use_media_session_to_display_cover")) { false }
+    val useNotificationLargeIconOnAndroid11Plus
+        get() = PrimitiveKey<Boolean>(
+            booleanPK("use_notification_large_icon_on_android_11_plus")
+        ) { false }
     val useLegacyFavoritePlaylistImpl
         get() = PrimitiveKey<Boolean>(booleanPK("use_legacy_favorite_playlist_impl")) { false }
     val useLegacyListFilesImpl
