@@ -83,8 +83,8 @@ class SearchActivityViewModel : ViewModel() {
                 SearchType.GENRES    -> _genres.value = Genres.searchByName(context, query)
                 SearchType.QUEUE     -> {
                     val queueManager: QueueManager = GlobalContext.get().get()
-                    _songsInQueue.value = queueManager.playingQueue.mapIndexedNotNull { index, song ->
-                        if (song.title.contains(query, true)) QueueSong(song, index) else null
+                    _songsInQueue.value = queueManager.filter { song ->
+                        song.title.contains(query, true)
                     }
                 }
             }

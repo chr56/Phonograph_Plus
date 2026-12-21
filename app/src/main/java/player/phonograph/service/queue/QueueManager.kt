@@ -4,6 +4,7 @@
 
 package player.phonograph.service.queue
 
+import player.phonograph.model.QueueSong
 import player.phonograph.model.Song
 import player.phonograph.model.service.QueueObserver
 import player.phonograph.model.service.RepeatMode
@@ -228,6 +229,11 @@ class QueueManager(val context: Application) {
             notifyCurrentSongChanged(queueHolder.playingQueue[queueHolder.currentSongPosition])
         }
     }
+
+    fun filter(predicate: (Song) -> Boolean): List<QueueSong> =
+        playingQueue.mapIndexedNotNull { index, song ->
+            if (predicate(song)) QueueSong(song, index) else null
+        }
 
     fun post(what: Int) = handler.sendEmptyMessage(what)
 
