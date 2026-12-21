@@ -29,6 +29,7 @@ import player.phonograph.ui.adapter.PlaylistDisplayPresenter
 import player.phonograph.ui.adapter.QueueSongDisplayPresenter
 import player.phonograph.ui.adapter.SongDisplayPresenter
 import player.phonograph.ui.modules.panel.PanelViewModel
+import player.phonograph.ui.modules.search.SearchResultState
 import player.phonograph.ui.modules.search.SearchViewModel
 import player.phonograph.ui.util.BottomViewWindowInsetsController
 import player.phonograph.ui.util.applyControllableWindowInsetsAsBottomView
@@ -43,7 +44,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 
 /**
  * Fragment to display result with recycler view
@@ -84,14 +85,14 @@ abstract class SearchResultPageFragment<T> : Fragment() {
             }
             bottomViewWindowInsetsController = recyclerView.applyControllableWindowInsetsAsBottomView()
         }
-        observe(targetFlow()) { data ->
+        observe(viewModel.state.map(::extract)) { data ->
             binding.empty.visibility = if (data.isEmpty()) View.VISIBLE else View.GONE
             updateDataset(data)
         }
         observe(panelViewModel.isMiniPlayerHidden) { hidden -> bottomViewWindowInsetsController.enabled = hidden }
     }
 
-    protected abstract fun targetFlow(): StateFlow<List<T>>
+    protected abstract fun extract(state: SearchResultState): List<T>
 
     protected abstract fun updateDataset(newData: List<T>)
 
@@ -113,7 +114,7 @@ class SongSearchResultPageFragment : SearchResultPageFragment<Song>() {
             DisplayOptions(ItemLayoutStyle.LIST, SortMode(SortRef.DISPLAY_NAME), false)
         )
 
-    override fun targetFlow(): StateFlow<List<Song>> = viewModel.songs
+    override fun extract(state: SearchResultState): List<Song> = state.songs
 
     override fun updateDataset(newData: List<Song>) {
         adapter?.dataset = newData
@@ -132,7 +133,7 @@ class AlbumSearchResultPageFragment : SearchResultPageFragment<Album>() {
             DisplayOptions(ItemLayoutStyle.LIST, SortMode(SortRef.DISPLAY_NAME), false)
         )
 
-    override fun targetFlow(): StateFlow<List<Album>> = viewModel.albums
+    override fun extract(state: SearchResultState): List<Album> = state.albums
 
     override fun updateDataset(newData: List<Album>) {
         adapter?.dataset = newData
@@ -150,7 +151,7 @@ class ArtistSearchResultPageFragment : SearchResultPageFragment<Artist>() {
             DisplayOptions(ItemLayoutStyle.LIST, SortMode(SortRef.DISPLAY_NAME), false)
         )
 
-    override fun targetFlow(): StateFlow<List<Artist>> = viewModel.artists
+    override fun extract(state: SearchResultState): List<Artist> = state.artists
 
     override fun updateDataset(newData: List<Artist>) {
         adapter?.dataset = newData
@@ -173,7 +174,7 @@ class PlaylistSearchResultPageFragment : SearchResultPageFragment<Playlist>() {
         )
 
 
-    override fun targetFlow(): StateFlow<List<Playlist>> = viewModel.playlists
+    override fun extract(state: SearchResultState): List<Playlist> = state.playlists
 
     override fun updateDataset(newData: List<Playlist>) {
         adapter?.dataset = newData
@@ -196,7 +197,7 @@ class GenreSearchResultPageFragment : SearchResultPageFragment<Genre>() {
         )
 
 
-    override fun targetFlow(): StateFlow<List<Genre>> = viewModel.genres
+    override fun extract(state: SearchResultState): List<Genre> = state.genres
 
     override fun updateDataset(newData: List<Genre>) {
         adapter?.dataset = newData
@@ -215,7 +216,7 @@ class QueueSearchResultPageFragment : SearchResultPageFragment<QueueSong>() {
             DisplayOptions(ItemLayoutStyle.LIST, null, true, imageryType = IMAGERY_ORDINAL_TEXT)
         )
 
-    override fun targetFlow(): StateFlow<List<QueueSong>> = viewModel.songsInQueue
+    override fun extract(state: SearchResultState): List<QueueSong> = state.queueSongs
 
     override fun updateDataset(newData: List<QueueSong>) {
         adapter?.dataset = newData

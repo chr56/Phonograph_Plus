@@ -23,10 +23,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -37,17 +34,6 @@ class SearchViewModel : ViewModel() {
 
     private val _state = MutableStateFlow(SearchResultState())
     val state = _state.asStateFlow()
-
-    private fun <T> extract(select: (SearchResultState) -> List<T>) =
-        state.map { select(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
-    val songs = extract(SearchResultState::songs)
-    val artists = extract(SearchResultState::artists)
-    val albums = extract(SearchResultState::albums)
-    val playlists = extract(SearchResultState::playlists)
-    val genres = extract(SearchResultState::genres)
-    val songsInQueue = extract(SearchResultState::queueSongs)
-
 
     fun submit(context: Context, text: String) {
         if (_query.value == text) return
