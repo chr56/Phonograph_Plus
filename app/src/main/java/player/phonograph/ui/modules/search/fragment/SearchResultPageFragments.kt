@@ -2,7 +2,7 @@
  *  Copyright (c) 2022~2023 chr_56
  */
 
-package player.phonograph.ui.modules.search
+package player.phonograph.ui.modules.search.fragment
 
 import player.phonograph.databinding.RecyclerViewWrappedProperBinding
 import player.phonograph.model.Album
@@ -29,6 +29,7 @@ import player.phonograph.ui.adapter.PlaylistDisplayPresenter
 import player.phonograph.ui.adapter.QueueSongDisplayPresenter
 import player.phonograph.ui.adapter.SongDisplayPresenter
 import player.phonograph.ui.modules.panel.PanelViewModel
+import player.phonograph.ui.modules.search.SearchViewModel
 import player.phonograph.ui.util.BottomViewWindowInsetsController
 import player.phonograph.ui.util.applyControllableWindowInsetsAsBottomView
 import player.phonograph.ui.util.observe

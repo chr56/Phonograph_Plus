@@ -2,7 +2,7 @@
  *  Copyright (c) 2022~2026 chr_56
  */
 
-package player.phonograph.ui.modules.search
+package player.phonograph.ui.modules.search.fragment
 
 import player.phonograph.R
 import androidx.annotation.StringRes

@@ -2,7 +2,7 @@
  *  Copyright (c) 2022~2026 chr_56
  */
 
-package player.phonograph.ui.modules.search
+package player.phonograph.ui.modules.search.fragment
 
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
@@ -13,6 +13,7 @@ import player.phonograph.mechanism.event.EventHub
 import player.phonograph.settings.Keys
 import player.phonograph.settings.Settings
 import player.phonograph.ui.modules.popup.OptionsPopup
+import player.phonograph.ui.modules.search.SearchViewModel
 import player.phonograph.ui.theme.ThemeSettingsDelegate.accentColor
 import player.phonograph.ui.theme.ThemeSettingsDelegate.primaryColor
 import player.phonograph.ui.theme.getTintedDrawable

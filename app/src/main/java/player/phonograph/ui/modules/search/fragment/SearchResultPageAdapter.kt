@@ -2,7 +2,7 @@
  *  Copyright (c) 2022~2023 chr_56
  */
 
-package player.phonograph.ui.modules.search
+package player.phonograph.ui.modules.search.fragment
 
 import player.phonograph.model.pages.HomePage
 import player.phonograph.model.pages.PAGE_ALBUM

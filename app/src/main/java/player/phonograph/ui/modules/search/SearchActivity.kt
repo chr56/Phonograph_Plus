@@ -14,6 +14,7 @@ import lib.storage.launcher.OpenFileStorageAccessDelegate
 import player.phonograph.R
 import player.phonograph.databinding.ActivitySearchBinding
 import player.phonograph.ui.modules.panel.AbsSlidingMusicPanelActivity
+import player.phonograph.ui.modules.search.fragment.SearchFragment
 import player.phonograph.ui.theme.ThemeSettingsDelegate.primaryColor
 import util.theme.color.darkenColor
 import androidx.fragment.app.commit
