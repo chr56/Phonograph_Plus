@@ -63,7 +63,7 @@ class SearchActivity : AbsSlidingMusicPanelActivity(), SearchView.OnQueryTextLis
     private var viewBinding: ActivitySearchBinding? = null
     val binding get() = viewBinding!!
 
-    private val viewModel: SearchActivityViewModel by viewModels()
+    private val viewModel: SearchViewModel by viewModels()
 
     override val createFileStorageAccessDelegate: CreateFileStorageAccessDelegate = CreateFileStorageAccessDelegate()
     override val openFileStorageAccessDelegate: OpenFileStorageAccessDelegate = OpenFileStorageAccessDelegate()
@@ -94,7 +94,7 @@ class SearchActivity : AbsSlidingMusicPanelActivity(), SearchView.OnQueryTextLis
         observe(viewModel.query) { text -> searchView?.setQuery(text, false) }
         observe(Settings(this@SearchActivity)[Keys.disableRealTimeSearch].flow) { disableRealTimeSearch = it }
         lifecycle.addObserver(MediaStoreListener())
-        viewModel.start(this)
+        viewModel.refresh(this@SearchActivity)
     }
 
     override fun createContentView(): View = wrapSlidingMusicPanel(binding.root)
@@ -153,18 +153,8 @@ class SearchActivity : AbsSlidingMusicPanelActivity(), SearchView.OnQueryTextLis
         with(binding.pager) {
             val page = intent.getStringExtra(EXTRA_PAGE)
             if (page != null) {
-                val target = searchResultPageAdapter.lookup(page)
-                setCurrentItem(target, false)
-                viewModel.switch(this@SearchActivity, SearchType.entries[target])
+                setCurrentItem(searchResultPageAdapter.lookup(page), false)
             }
-            registerOnPageChangeCallback(pageChangeListener)
-        }
-    }
-
-    private val pageChangeListener = object : ViewPager2.OnPageChangeCallback() {
-        override fun onPageSelected(position: Int) {
-            val selectedType = SearchType.entries[position]
-            viewModel.switch(this@SearchActivity, selectedType)
         }
     }
 
@@ -220,13 +210,8 @@ class SearchActivity : AbsSlidingMusicPanelActivity(), SearchView.OnQueryTextLis
         setSearchViewContentColor(searchView, textColor)
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        binding.pager.unregisterOnPageChangeCallback(pageChangeListener)
-    }
-
     override fun onQueryTextSubmit(query: String): Boolean {
-        viewModel.submit(query)
+        viewModel.submit(this, query)
         hideSoftKeyboard()
         return false
     }
@@ -234,7 +219,7 @@ class SearchActivity : AbsSlidingMusicPanelActivity(), SearchView.OnQueryTextLis
     private var disableRealTimeSearch: Boolean = false
     override fun onQueryTextChange(newText: String): Boolean {
         if (!disableRealTimeSearch) {
-            viewModel.submit(newText)
+            viewModel.submit(this, newText)
         }
         return false
     }

@@ -54,7 +54,7 @@ abstract class SearchResultPageFragment<T> : Fragment() {
     private var _viewBinding: RecyclerViewWrappedProperBinding? = null
     private val binding get() = _viewBinding!!
 
-    val viewModel: SearchActivityViewModel by viewModels(ownerProducer = { requireActivity() })
+    val viewModel: SearchViewModel by viewModels(ownerProducer = { requireActivity() })
 
     protected val panelViewModel: PanelViewModel by viewModels(ownerProducer = { requireActivity() })
 
