@@ -47,14 +47,14 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Fragment to display result with recycler view
  *
- * **NOTE**: must create from [SearchActivity] (as host activity)
+ * **NOTE**: must create from [SearchFragment] (as parent fragment)
  */
 abstract class SearchResultPageFragment<T> : Fragment() {
 
     private var _viewBinding: RecyclerViewWrappedProperBinding? = null
     private val binding get() = _viewBinding!!
 
-    val viewModel: SearchViewModel by viewModels(ownerProducer = { requireActivity() })
+    val viewModel: SearchViewModel by viewModels(ownerProducer = { requireParentFragment() })
 
     protected val panelViewModel: PanelViewModel by viewModels(ownerProducer = { requireActivity() })
 

@@ -11,12 +11,11 @@ import player.phonograph.model.pages.PAGE_GENRE
 import player.phonograph.model.pages.PAGE_PLAYLIST
 import player.phonograph.model.pages.PAGE_SONG
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentActivity
 import androidx.viewpager2.adapter.FragmentStateAdapter
 
 class SearchResultPageAdapter(
-    activity: FragmentActivity,
-) : FragmentStateAdapter(activity) {
+    fragment: Fragment,
+) : FragmentStateAdapter(fragment) {
 
     override fun getItemCount(): Int = SearchType.entries.size
 
