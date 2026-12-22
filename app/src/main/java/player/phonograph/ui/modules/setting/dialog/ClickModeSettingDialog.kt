@@ -48,8 +48,7 @@ class ClickModeSettingDialog : AbsSettingsDialog() {
             Settings(context)[Keys.songItemClickExtraFlag].data = new
         }
         SettingsDialog(
-            modifier = Modifier,
-            title = stringResource(R.string.pref_title_click_behavior),
+            subtitle = stringResource(R.string.pref_title_click_behavior),
             actions = listOf(
                 ActionEntry.ToolbarEntry(
                     semantic = ActionSemantics.Confirm,

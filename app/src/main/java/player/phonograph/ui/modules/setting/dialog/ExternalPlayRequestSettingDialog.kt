@@ -60,8 +60,7 @@ class ExternalPlayRequestSettingDialog : AbsSettingsDialog() {
             Settings(context)[Keys.externalPlayRequestMultipleMode].data = new
         }
         SettingsDialog(
-            modifier = Modifier,
-            title = stringResource(R.string.pref_title_external_play_request),
+            subtitle = stringResource(R.string.pref_title_external_play_request),
             actions = listOf(
                 ActionEntry.ToolbarEntry(
                     semantic = ActionSemantics.Confirm,

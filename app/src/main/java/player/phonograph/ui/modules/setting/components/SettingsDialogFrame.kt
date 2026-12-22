@@ -4,7 +4,6 @@
 
 package player.phonograph.ui.modules.setting.components
 
-import player.phonograph.R
 import player.phonograph.model.menu.ActionEntry
 import player.phonograph.ui.compose.components.dialogs.AdvancedDialogFrame
 import androidx.compose.foundation.layout.Box
@@ -24,7 +23,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -34,6 +32,7 @@ import androidx.compose.ui.unit.dp
 fun SettingsDialogFrame(
     modifier: Modifier,
     title: String,
+    subtitle: String?,
     onDismissRequest: () -> Unit,
     actions: List<ActionEntry>,
     innerShadow: Boolean = false,
@@ -42,12 +41,12 @@ fun SettingsDialogFrame(
 ) {
     AdvancedDialogFrame(
         modifier = modifier,
-        title = stringResource(R.string.action_settings),
+        title = title,
         onDismissRequest = onDismissRequest,
         actions = actions,
     ) {
-        Text(
-            title,
+        if (subtitle != null) Text(
+            subtitle,
             style = MaterialTheme.typography.h6,
             modifier = Modifier
                 .fillMaxWidth()

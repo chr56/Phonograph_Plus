@@ -40,8 +40,7 @@ class LastAddedPlaylistIntervalDialog : AbsSettingsDialog() {
             mutableStateOf(duration)
         }
         SettingsDialog(
-            modifier = Modifier,
-            title = stringResource(R.string.pref_title_last_added_interval),
+            subtitle = stringResource(R.string.pref_title_last_added_interval),
             actions = listOf(
                 ActionEntry.ToolbarEntry(
                     semantic = ActionSemantics.Confirm,

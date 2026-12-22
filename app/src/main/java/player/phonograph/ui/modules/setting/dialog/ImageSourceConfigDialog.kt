@@ -37,7 +37,7 @@ class ImageSourceConfigDialog : AbsSettingsDialog() {
     override fun Content() {
         SettingsDialog(
             modifier = Modifier,
-            title = stringResource(R.string.image_source_config),
+            subtitle = stringResource(R.string.image_source_config),
             actions = listOf(
                 ActionEntry.ToolbarEntry(
                     semantic = ActionSemantics.Reset,

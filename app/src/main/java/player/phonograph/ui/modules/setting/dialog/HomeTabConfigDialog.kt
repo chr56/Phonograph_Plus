@@ -35,8 +35,7 @@ class HomeTabConfigDialog : AbsSettingsDialog() {
     @Composable
     override fun Content() {
         SettingsDialog(
-            modifier = Modifier,
-            title = stringResource(R.string.label_library_categories),
+            subtitle = stringResource(R.string.label_library_categories),
             actions = listOf(
                 ActionEntry.ToolbarEntry(
                     semantic = ActionSemantics.Reset,

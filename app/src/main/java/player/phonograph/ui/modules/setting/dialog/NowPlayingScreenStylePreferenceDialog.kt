@@ -40,8 +40,7 @@ class NowPlayingScreenStylePreferenceDialog : AbsSettingsDialog() {
         val currentConfig by state.collectAsState()
 
         SettingsDialog(
-            modifier = Modifier,
-            title = stringResource(R.string.pref_title_now_playing_screen_style),
+            subtitle = stringResource(R.string.pref_title_now_playing_screen_style),
             actions = listOf(
                 ActionEntry.ToolbarEntry(
                     semantic = ActionSemantics.Reset,

@@ -40,8 +40,7 @@ class NotificationActionsConfigDialog : AbsSettingsDialog() {
     @Composable
     override fun Content() {
         SettingsDialog(
-            modifier = Modifier,
-            title = stringResource(R.string.pref_title_notification_actions),
+            subtitle = stringResource(R.string.pref_title_notification_actions),
             actions = listOf(
                 ActionEntry.ToolbarEntry(
                     semantic = ActionSemantics.Reset,

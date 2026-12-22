@@ -29,8 +29,7 @@ class CheckUpdateIntervalDialog : AbsSettingsDialog() {
         val preference = remember { Settings(context)[key] }
         var duration by remember { mutableStateOf(preference.data) }
         SettingsDialog(
-            modifier = Modifier,
-            title = stringResource(R.string.pref_title_check_for_updates_interval),
+            subtitle = stringResource(R.string.pref_title_check_for_updates_interval),
             actions = listOf(
                 ActionEntry.ToolbarEntry(
                     semantic = ActionSemantics.Reset,
