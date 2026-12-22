@@ -52,9 +52,11 @@ import player.phonograph.model.playlist.PLAYLIST_TYPE_RANDOM
 import player.phonograph.model.playlist.PlaylistLocation
 import player.phonograph.model.playlist.PlaylistType
 import player.phonograph.model.playlist.VirtualPlaylistLocation
+import player.phonograph.model.sort.SortRef
 import player.phonograph.model.time.Duration
 import player.phonograph.model.time.TimeIntervalCalculationMode
 import player.phonograph.model.time.TimeUnit
+import player.phonograph.model.ui.ItemLayoutStyle
 import android.Manifest
 import android.content.Context
 import android.content.pm.PermissionInfo
@@ -250,4 +252,37 @@ object Texts {
         }
     }
 
+    fun sortRefName(resources: Resources, ref: SortRef): String = resources.getString(
+        when (ref) {
+            SortRef.SONG_NAME         -> R.string.sort_order_song
+            SortRef.ALBUM_NAME        -> R.string.sort_order_album
+            SortRef.ARTIST_NAME       -> R.string.sort_order_artist
+            SortRef.ALBUM_ARTIST_NAME -> R.string.sort_order_album_artist
+            SortRef.COMPOSER          -> R.string.sort_order_composer
+            SortRef.YEAR              -> R.string.sort_order_year
+            SortRef.ADDED_DATE        -> R.string.sort_order_date_added
+            SortRef.MODIFIED_DATE     -> R.string.sort_order_date_modified
+            SortRef.DURATION          -> R.string.sort_order_duration
+            SortRef.DISPLAY_NAME      -> R.string.label_name
+            SortRef.SONG_COUNT        -> R.string.sort_order_song_count
+            SortRef.ALBUM_COUNT       -> R.string.sort_order_album_count
+            SortRef.SIZE              -> R.string.sort_order_size
+            SortRef.PATH              -> R.string.sort_order_path
+            else                      -> R.string.sort_order_song
+        }
+    )
+
+    fun itemLayoutStyleName(resources: Resources, layout: ItemLayoutStyle): String = resources.getString(
+        when (layout) {
+            ItemLayoutStyle.LIST             -> R.string.item_layout_list
+            ItemLayoutStyle.LIST_EXTENDED    -> R.string.item_layout_list_extended
+            ItemLayoutStyle.LIST_NO_IMAGE    -> R.string.item_layout_list_no_image
+            ItemLayoutStyle.LIST_3L          -> R.string.item_layout_list_3l
+            ItemLayoutStyle.LIST_3L_EXTENDED -> R.string.item_layout_list_3l_extended
+            ItemLayoutStyle.LIST_3L_NO_IMAGE -> R.string.item_layout_list_3l_no_image
+            ItemLayoutStyle.LIST_SINGLE_ROW  -> R.string._default
+            ItemLayoutStyle.GRID             -> R.string.item_layout_grid
+            else                             -> R.string.item_layout_list
+        }
+    )
 }
