@@ -63,7 +63,7 @@ class NowPlayingScreenStylePreferenceDialog : AbsSettingsDialog() {
             NowPlayingScreenStyleSettings(
                 current = currentConfig,
                 update = { newConfig -> state.value = newConfig },
-                modifier = Modifier.padding(vertical = 8.dp)
+                modifier = Modifier.padding(8.dp)
             )
         }
 

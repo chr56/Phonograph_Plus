@@ -79,7 +79,7 @@ class ExternalPlayRequestSettingDialog : AbsSettingsDialog() {
                 setCurrentModeSingle = setCurrentModeSingle,
                 currentModeMultiple = currentModeMultiple,
                 setCurrentModeMultiple = setCurrentModeMultiple,
-                modifier = Modifier.padding(vertical = 8.dp)
+                modifier = Modifier.padding(8.dp)
             )
         }
     }

@@ -63,7 +63,7 @@ class ClickModeSettingDialog : AbsSettingsDialog() {
                 setCurrentMode = setCurrentMode,
                 currentExtraFlag = currentExtraFlag,
                 flipExtraFlagBit = flipExtraFlagBit,
-                modifier = Modifier.padding(vertical = 8.dp)
+                modifier = Modifier.padding(8.dp)
             )
         }
     }

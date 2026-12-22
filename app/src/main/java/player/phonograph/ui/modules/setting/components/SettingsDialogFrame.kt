@@ -88,11 +88,7 @@ private fun MainContent(
 
 @Composable
 private fun ScrollableContent(content: @Composable (() -> Unit)) {
-    Column(
-        modifier = Modifier
-            .padding(horizontal = 8.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
+    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         content()
     }
 }
