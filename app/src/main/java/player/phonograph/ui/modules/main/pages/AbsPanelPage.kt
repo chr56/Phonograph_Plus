@@ -179,7 +179,7 @@ sealed class AbsPanelPage : AbsPage() {
     //endregion
 
     //region Popup
-    protected abstract val displayConfig: PageDisplayConfig
+    protected abstract val displayConfig: DisplayConfig
 
     protected open fun preparePopup(popup: ListOptionsPopup) {
         with(popup) {
@@ -273,7 +273,7 @@ sealed class AbsPanelPage : AbsPage() {
         validConfig(currentDisplayConfig)
     }
 
-    private fun validConfig(displayConfig: PageDisplayConfig) {
+    private fun validConfig(displayConfig: DisplayConfig) {
         val layout = displayConfig.layout
         val warningLayout: Boolean =
             if (layout.isGrid) {

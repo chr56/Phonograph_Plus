@@ -36,7 +36,7 @@ class GenrePage : AbsDisplayPage<Genre, DisplayAdapter<Genre>>() {
     }
 
 
-    override val displayConfig: PageDisplayConfig get() = GenrePageDisplayConfig(requireContext())
+    override val displayConfig: DisplayConfig get() = GenrePageDisplayConfig(requireContext())
 
     override fun createAdapter(): DisplayAdapter<Genre> {
         return DisplayAdapter(

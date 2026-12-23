@@ -36,7 +36,7 @@ class ArtistPage : AbsDisplayPage<Artist, DisplayAdapter<Artist>>() {
     }
 
 
-    override val displayConfig: PageDisplayConfig get() = ArtistPageDisplayConfig(requireContext())
+    override val displayConfig: DisplayConfig get() = ArtistPageDisplayConfig(requireContext())
 
     override fun createAdapter(): DisplayAdapter<Artist> {
         return DisplayAdapter(

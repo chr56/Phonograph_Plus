@@ -87,7 +87,7 @@ class FoldersPage : AbsPanelPage() {
 
 
     private fun prepareRecyclerView() {
-        layoutManager = GridLayoutManager(requireContext(), folderPageDisplayConfig.gridSize)
+        layoutManager = GridLayoutManager(requireContext(), folderDisplayConfig.gridSize)
         binding.recyclerView.layoutManager = layoutManager
         binding.recyclerView.setUpFastScrollRecyclerViewColor(requireContext(), accentColor())
 
@@ -110,18 +110,18 @@ class FoldersPage : AbsPanelPage() {
 
         songCollectionDisplayAdapter = songCollectionDisplayAdapter(
             DisplayOptions(
-                folderPageDisplayConfig.layout,
-                folderPageDisplayConfig.sortMode,
-                folderPageDisplayConfig.colorFooter,
+                folderDisplayConfig.layout,
+                folderDisplayConfig.sortMode,
+                folderDisplayConfig.colorFooter,
                 imageryType = IMAGERY_ICON,
             )
         )
 
         songAdapter = songDisplayAdapter(
             DisplayOptions(
-                songPageDisplayConfig.layout,
-                songPageDisplayConfig.sortMode,
-                songPageDisplayConfig.colorFooter
+                songDisplayConfig.layout,
+                songDisplayConfig.sortMode,
+                songDisplayConfig.colorFooter
             )
         )
         binding.recyclerView.adapter = songCollectionDisplayAdapter
@@ -143,7 +143,7 @@ class FoldersPage : AbsPanelPage() {
         observe(viewLifecycleOwner.lifecycle, viewModel.mainViewMode) { mode ->
             updateNavigateUpBackPressedCallback(mode)
             binding.recyclerView.adapter = if (mode) songCollectionDisplayAdapter else songAdapter
-            layoutManager.spanCount = if (mode) folderPageDisplayConfig.gridSize else songPageDisplayConfig.gridSize
+            layoutManager.spanCount = if (mode) folderDisplayConfig.gridSize else songDisplayConfig.gridSize
             layoutManager.scrollToPosition(if (mode) viewModel.historyFolderPosition else viewModel.historyPosition)
         }
     }
@@ -179,11 +179,11 @@ class FoldersPage : AbsPanelPage() {
 
     //region Popup
 
-    private val folderPageDisplayConfig: PageDisplayConfig get() = FolderPageDisplayConfig(requireContext())
-    private val songPageDisplayConfig: PageDisplayConfig get() = SongPageDisplayConfig(requireContext())
+    private val folderDisplayConfig: DisplayConfig get() = FolderPageDisplayConfig(requireContext())
+    private val songDisplayConfig: DisplayConfig get() = SongPageDisplayConfig(requireContext())
 
-    override val displayConfig: PageDisplayConfig
-        get() = if (viewModel.mainViewMode.value) folderPageDisplayConfig else songPageDisplayConfig
+    override val displayConfig: DisplayConfig
+        get() = if (viewModel.mainViewMode.value) folderDisplayConfig else songDisplayConfig
 
     override fun updateContentSetting(
         sortMode: SortMode,
@@ -198,9 +198,9 @@ class FoldersPage : AbsPanelPage() {
                 viewModel.loadFolders(requireContext(), true)
             }
             val options = DisplayOptions(
-                folderPageDisplayConfig.layout,
-                folderPageDisplayConfig.sortMode,
-                folderPageDisplayConfig.colorFooter,
+                folderDisplayConfig.layout,
+                folderDisplayConfig.sortMode,
+                folderDisplayConfig.colorFooter,
                 imageryType = IMAGERY_ICON,
             )
             if (shouldRecreate) {
@@ -216,9 +216,9 @@ class FoldersPage : AbsPanelPage() {
                 viewModel.loadSongs(requireContext(), true)
             }
             val options = DisplayOptions(
-                songPageDisplayConfig.layout,
-                songPageDisplayConfig.sortMode,
-                songPageDisplayConfig.colorFooter,
+                songDisplayConfig.layout,
+                songDisplayConfig.sortMode,
+                songDisplayConfig.colorFooter,
             )
             if (shouldRecreate) {
                 songAdapter = songDisplayAdapter(options)

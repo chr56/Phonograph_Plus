@@ -36,7 +36,7 @@ class AlbumPage : AbsDisplayPage<Album, DisplayAdapter<Album>>() {
     }
 
 
-    override val displayConfig: PageDisplayConfig get() = AlbumPageDisplayConfig(requireContext())
+    override val displayConfig: DisplayConfig get() = AlbumPageDisplayConfig(requireContext())
 
     override fun createAdapter(): DisplayAdapter<Album> {
         return DisplayAdapter(

@@ -15,26 +15,30 @@ import android.content.Context
 import android.content.res.Resources
 
 // todo valid input
-sealed class PageDisplayConfig(context: Context) {
+sealed interface DisplayConfig {
 
-    protected val res: Resources = context.resources
-    protected val isLandscape: Boolean get() = isOrientationLandscape(res)
+    var sortMode: SortMode
+    val availableSortRefs: Array<SortRef>
+    val allowRevertSort: Boolean
 
-    abstract var sortMode: SortMode
-    abstract val availableSortRefs: Array<SortRef>
+    var layout: ItemLayoutStyle
+    val availableLayouts: Array<ItemLayoutStyle>
 
-    abstract var layout: ItemLayoutStyle
-    abstract val availableLayouts: Array<ItemLayoutStyle>
+    var gridSize: Int
+    val maxGridSize: Int
 
-    abstract var gridSize: Int
-    abstract val maxGridSize: Int
+    var colorFooter: Boolean
+    val allowColoredFooter: Boolean
 
-    abstract var colorFooter: Boolean
+}
 
-    open val allowColoredFooter: Boolean = true
-    open val allowRevertSort: Boolean = true
-
+sealed class PageDisplayConfig(context: Context) : DisplayConfig {
+    protected val resources: Resources = context.resources
+    protected val isLandscape: Boolean get() = isOrientationLandscape(resources)
     protected val settings = Settings(context)
+
+    override val allowRevertSort: Boolean = true
+    override val allowColoredFooter: Boolean = true
 }
 
 sealed class ImagePageDisplayConfig(context: Context) : PageDisplayConfig(context) {
@@ -49,8 +53,8 @@ sealed class ImagePageDisplayConfig(context: Context) : PageDisplayConfig(contex
             ItemLayoutStyle.GRID,
         )
     override val maxGridSize: Int
-        get() = if (isLandscape) res.getInteger(R.integer.max_columns_land)
-        else res.getInteger(R.integer.max_columns)
+        get() = if (isLandscape) resources.getInteger(R.integer.max_columns_land)
+        else resources.getInteger(R.integer.max_columns)
 }
 
 class SongPageDisplayConfig(context: Context) : ImagePageDisplayConfig(context) {

@@ -33,7 +33,7 @@ class SongPage : AbsDisplayPage<Song, DisplayAdapter<Song>>() {
     }
 
 
-    override val displayConfig: PageDisplayConfig get() = SongPageDisplayConfig(requireContext())
+    override val displayConfig: DisplayConfig get() = SongPageDisplayConfig(requireContext())
 
     override fun createAdapter(): DisplayAdapter<Song> {
         return DisplayAdapter(

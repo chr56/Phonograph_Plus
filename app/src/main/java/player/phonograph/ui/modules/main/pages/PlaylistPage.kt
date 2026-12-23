@@ -75,7 +75,7 @@ class PlaylistPage : AbsDisplayPage<Playlist, DisplayAdapter<Playlist>>() {
     }
 
 
-    override val displayConfig: PageDisplayConfig get() = PlaylistPageDisplayConfig(requireContext())
+    override val displayConfig: DisplayConfig get() = PlaylistPageDisplayConfig(requireContext())
 
     override fun createAdapter(): DisplayAdapter<Playlist> {
         return PlaylistAdapter(
