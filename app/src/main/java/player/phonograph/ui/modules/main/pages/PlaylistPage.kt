@@ -10,6 +10,7 @@ import player.phonograph.mechanism.playlist.DynamicPlaylists
 import player.phonograph.mechanism.playlist.PlaylistSongsActions
 import player.phonograph.model.Song
 import player.phonograph.model.playlist.Playlist
+import player.phonograph.model.ui.DisplayConfig
 import player.phonograph.model.ui.ItemLayoutStyle
 import player.phonograph.repo.loader.PinedPlaylists
 import player.phonograph.repo.loader.Playlists

@@ -2,10 +2,9 @@
  *  Copyright (c) 2022~2026 chr_56
  */
 
-package player.phonograph.ui.compose.components.options
+package player.phonograph.model.ui
 
 import player.phonograph.model.sort.SortRef
-import player.phonograph.model.ui.ItemLayoutStyle
 
 data class ListOptionsState(
     val revert: Boolean = false,

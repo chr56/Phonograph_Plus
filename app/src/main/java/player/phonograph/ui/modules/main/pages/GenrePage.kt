@@ -7,6 +7,7 @@ package player.phonograph.ui.modules.main.pages
 import player.phonograph.R
 import player.phonograph.model.Genre
 import player.phonograph.model.Song
+import player.phonograph.model.ui.DisplayConfig
 import player.phonograph.repo.loader.Genres
 import player.phonograph.settings.Keys
 import player.phonograph.settings.Settings

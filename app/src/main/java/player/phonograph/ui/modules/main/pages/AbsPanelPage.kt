@@ -14,6 +14,7 @@ import player.phonograph.debug
 import player.phonograph.logMetrics
 import player.phonograph.mechanism.event.EventHub
 import player.phonograph.model.sort.SortMode
+import player.phonograph.model.ui.DisplayConfig
 import player.phonograph.model.ui.ItemLayoutStyle
 import player.phonograph.ui.modules.popup.ListOptionsPopup
 import player.phonograph.ui.theme.getTintedDrawableOnBackground

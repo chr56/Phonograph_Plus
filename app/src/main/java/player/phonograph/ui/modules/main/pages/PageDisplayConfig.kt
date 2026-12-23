@@ -7,6 +7,7 @@ package player.phonograph.ui.modules.main.pages
 import player.phonograph.R
 import player.phonograph.model.sort.SortMode
 import player.phonograph.model.sort.SortRef
+import player.phonograph.model.ui.DisplayConfig
 import player.phonograph.model.ui.ItemLayoutStyle
 import player.phonograph.settings.Keys
 import player.phonograph.settings.Settings
@@ -15,23 +16,6 @@ import android.content.Context
 import android.content.res.Resources
 
 // todo valid input
-sealed interface DisplayConfig {
-
-    var sortMode: SortMode
-    val availableSortRefs: Array<SortRef>
-    val allowRevertSort: Boolean
-
-    var layout: ItemLayoutStyle
-    val availableLayouts: Array<ItemLayoutStyle>
-
-    var gridSize: Int
-    val maxGridSize: Int
-
-    var colorFooter: Boolean
-    val allowColoredFooter: Boolean
-
-}
-
 sealed class PageDisplayConfig(context: Context) : DisplayConfig {
     protected val resources: Resources = context.resources
     protected val isLandscape: Boolean get() = isOrientationLandscape(resources)
