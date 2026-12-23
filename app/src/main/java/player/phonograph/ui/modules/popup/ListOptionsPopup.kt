@@ -11,6 +11,7 @@ import player.phonograph.model.ui.ItemLayoutStyle
 import androidx.annotation.IdRes
 import androidx.core.view.forEach
 import androidx.core.view.get
+import androidx.core.view.isVisible
 import androidx.core.view.iterator
 import android.content.Context
 import android.view.LayoutInflater
@@ -42,6 +43,7 @@ class ListOptionsPopup private constructor(
     }
 
     override fun dismiss() {
+        if (!isShowing) return
         super.dismiss()
         onDismiss(this)
     }
@@ -66,6 +68,9 @@ class ListOptionsPopup private constructor(
             titleGridSize.visibility = GONE
 
             actionColoredFooters.visibility = GONE
+
+            showFileImagines.visibility = GONE
+            useLegacyListFiles.visibility = GONE
         }
     }
 
@@ -102,12 +107,10 @@ class ListOptionsPopup private constructor(
             when (viewBinding.groupSortOrderMethod.checkedRadioButtonId) {
                 R.id.sort_method_a_z -> false
                 R.id.sort_method_z_a -> true
-                else                 -> true
+                else                 -> false
             }
         set(value) {
             viewBinding.apply {
-                groupSortOrderMethod.visibility = VISIBLE
-                titleSortOrderMethod.visibility = VISIBLE
                 groupSortOrderMethod.clearCheck()
                 check(
                     if (value) sortMethodZA
@@ -116,18 +119,14 @@ class ListOptionsPopup private constructor(
             }
         }
     var allowRevert: Boolean
-        get() = viewBinding.sortMethodAZ.visibility == VISIBLE && viewBinding.sortMethodZA.visibility == VISIBLE
+        get() = viewBinding.sortMethodAZ.isVisible && viewBinding.sortMethodZA.isVisible
         set(value) {
+            val visibility = if (value) VISIBLE else GONE
             with(viewBinding) {
-                if (value) {
-                    titleSortOrderMethod.visibility = VISIBLE
-                    sortMethodAZ.visibility = VISIBLE
-                    sortMethodZA.visibility = VISIBLE
-                } else {
-                    titleSortOrderMethod.visibility = GONE
-                    sortMethodAZ.visibility = GONE
-                    sortMethodZA.visibility = GONE
-                }
+                titleSortOrderMethod.visibility = visibility
+                groupSortOrderMethod.visibility = visibility
+                sortMethodAZ.visibility = visibility
+                sortMethodZA.visibility = visibility
             }
         }
 
@@ -135,7 +134,7 @@ class ListOptionsPopup private constructor(
         get() = getSortOrderById(viewBinding.groupSortOrderRef.checkedRadioButtonId)
         set(ref) {
             viewBinding.apply {
-                titleSortOrderRef.visibility = VISIBLE
+                groupSortOrderRef.visibility = VISIBLE
                 titleSortOrderRef.visibility = VISIBLE
                 groupSortOrderRef.clearCheck()
                 check(
@@ -147,12 +146,11 @@ class ListOptionsPopup private constructor(
     var sortRefAvailable: Array<SortRef> = emptyArray()
         set(value) {
             field = value
-            if (value.isNotEmpty()) {
-                viewBinding.groupSortOrderRef.visibility = VISIBLE // container
-                viewBinding.titleSortOrderRef.visibility = VISIBLE // title
-            }
+            val visible = value.isNotEmpty()
+            viewBinding.groupSortOrderRef.visibility = if (visible) VISIBLE else GONE // container
+            viewBinding.titleSortOrderRef.visibility = if (visible) VISIBLE else GONE // title
             for (v in viewBinding.groupSortOrderRef.iterator()) v.visibility = GONE // hide all
-            for (ref in value) findSortOrderButton(ref)?.visibility = VISIBLE // show selected
+            for (ref in value) findSortOrderButton(ref)?.visibility = VISIBLE // show available
         }
 
     var itemLayout: ItemLayoutStyle
@@ -169,12 +167,11 @@ class ListOptionsPopup private constructor(
     var itemLayoutAvailable: Array<ItemLayoutStyle> = emptyArray()
         set(value) {
             field = value
-            if (value.isNotEmpty()) {
-                viewBinding.groupItemLayout.visibility = VISIBLE // container
-                viewBinding.titleItemLayout.visibility = VISIBLE // title
-            }
+            val visible = value.isNotEmpty()
+            viewBinding.groupItemLayout.visibility = if (visible) VISIBLE else GONE // container
+            viewBinding.titleItemLayout.visibility = if (visible) VISIBLE else GONE // title
             for (v in viewBinding.groupItemLayout.iterator()) v.visibility = GONE // hide all
-            for (ref in value) findItemLayoutButton(ref)?.visibility = VISIBLE // show selected
+            for (ref in value) findItemLayoutButton(ref)?.visibility = VISIBLE // show available
         }
 
     var gridSize: Int
@@ -189,25 +186,24 @@ class ListOptionsPopup private constructor(
             return gridSizeSelected
         }
         set(value) {
-            (viewBinding.groupGridSize[value - 1] as RadioButton).isChecked = true
+            if (maxGridSize > 0) {
+                (viewBinding.groupGridSize[value.coerceIn(1, maxGridSize) - 1] as RadioButton).isChecked = true
+            }
         }
 
     var maxGridSize: Int
         get() {
-            var index = -1
-            viewBinding.groupGridSize.forEach { view ->
-                index++
-                if ((view as RadioButton).visibility == GONE) return index
-            }
-            return index
+            var count = 0
+            viewBinding.groupGridSize.forEach { view -> if (view.isVisible) count++ }
+            return count
         }
         set(max) {
             val visibility = if (max <= 0) GONE else VISIBLE
             viewBinding.groupGridSize.visibility = visibility
             viewBinding.titleGridSize.visibility = visibility
             viewBinding.groupGridSize.clearCheck()
-            if (max > 0) {
-                for (i in 0 until max) viewBinding.groupGridSize.getChildAt(i).visibility = VISIBLE
+            for (i in 0 until viewBinding.groupGridSize.childCount) {
+                viewBinding.groupGridSize.getChildAt(i).visibility = if (i < max) VISIBLE else GONE
             }
         }
 
@@ -218,7 +214,7 @@ class ListOptionsPopup private constructor(
         }
 
     var colorFooterVisibility: Boolean
-        get() = viewBinding.actionColoredFooters.visibility == VISIBLE
+        get() = viewBinding.actionColoredFooters.isVisible
         set(value) {
             viewBinding.actionColoredFooters.visibility = if (value) VISIBLE else GONE
         }
@@ -241,7 +237,7 @@ class ListOptionsPopup private constructor(
         }
 
     var showFileOption: Boolean
-        get() = viewBinding.useLegacyListFiles.visibility == VISIBLE
+        get() = viewBinding.useLegacyListFiles.isVisible
         set(value) {
             viewBinding.useLegacyListFiles.visibility = if (value) VISIBLE else GONE
             viewBinding.showFileImagines.visibility = if (value) VISIBLE else GONE
