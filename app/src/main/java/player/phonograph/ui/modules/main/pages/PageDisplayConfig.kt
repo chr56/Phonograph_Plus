@@ -258,3 +258,34 @@ class FolderPageDisplayConfig(context: Context) : PageDisplayConfig(context) {
     override val allowColoredFooter: Boolean get() = false
 
 }
+
+class FileDisplayConfig(context: Context) : PageDisplayConfig(context) {
+
+    override val availableSortRefs: Array<SortRef>
+        get() = arrayOf(SortRef.DISPLAY_NAME, SortRef.ADDED_DATE, SortRef.MODIFIED_DATE, SortRef.SIZE)
+
+    override var sortMode: SortMode
+        get() = settings[Keys.fileSortMode].data
+        set(value) {
+            settings[Keys.fileSortMode].data = value
+        }
+
+    override var layout: ItemLayoutStyle = ItemLayoutStyle.LIST
+    override val availableLayouts: Array<ItemLayoutStyle> get() = emptyArray()
+    override var gridSize: Int = 1
+    override val maxGridSize: Int get() = 1
+    override var colorFooter: Boolean = false
+    override val allowColoredFooter: Boolean get() = false
+
+    var useLegacyListFile: Boolean
+        get() = settings[Keys.useLegacyListFilesImpl].data
+        set(value) {
+            settings[Keys.useLegacyListFilesImpl].data = value
+        }
+
+    var showFilesImages: Boolean
+        get() = settings[Keys.showFileImages].data
+        set(value) {
+            settings[Keys.showFileImages].data = value
+        }
+}

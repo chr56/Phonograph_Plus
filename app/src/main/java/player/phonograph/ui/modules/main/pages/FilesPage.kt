@@ -8,7 +8,6 @@ import com.github.chr56.android.menu_dsl.attach
 import com.github.chr56.android.menu_dsl.menuItem
 import com.github.chr56.android.menu_model.MenuContext
 import com.google.android.material.appbar.AppBarLayout
-import player.phonograph.App
 import player.phonograph.R
 import player.phonograph.databinding.FragmentFilePageBinding
 import player.phonograph.foundation.concurrent.coroutineToast
@@ -17,10 +16,7 @@ import player.phonograph.model.Song
 import player.phonograph.model.file.FileItem
 import player.phonograph.model.service.ShuffleMode
 import player.phonograph.model.sort.SortMode
-import player.phonograph.model.sort.SortRef
 import player.phonograph.repo.loader.Songs
-import player.phonograph.settings.Keys
-import player.phonograph.settings.Settings
 import player.phonograph.ui.actions.ItemActions
 import player.phonograph.ui.modules.explorer.FileExplorerViewModel
 import player.phonograph.ui.modules.explorer.FilesPageExplorerFragment
@@ -34,7 +30,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
@@ -111,9 +106,10 @@ class FilesPage : AbsPage() {
                 icon = context.getTintedDrawableOnBackground(R.drawable.ic_tune_white_24dp)
                 showAsActionFlag = MenuItem.SHOW_AS_ACTION_ALWAYS
                 onClick {
-                    mainFragment.popup.onShow = ::configPopup
-                    mainFragment.popup.onDismiss = ::dismissPopup
-                    mainFragment.popup.showAtLocation(
+                    val optionsPopup = mainFragment.popup
+                    optionsPopup.onShow = ::preparePopup
+                    optionsPopup.onDismiss = ::dismissPopup
+                    optionsPopup.showAtLocation(
                         binding.root, Gravity.TOP or Gravity.END, 0,
                         8 + mainFragment.totalHeaderHeight + binding.panel.height
                     )
@@ -199,45 +195,47 @@ class FilesPage : AbsPage() {
         resources.getQuantityString(R.plurals.item_files, size, size)
 
     //region Popup
-    private fun configPopup(popup: ListOptionsPopup) {
-        val currentSortMode = Settings(popup.contentView.context)[Keys.fileSortMode].data
-        popup.allowRevert = true
+    private val displayConfig: FileDisplayConfig get() = FileDisplayConfig(requireContext())
+
+    private fun preparePopup(popup: ListOptionsPopup) {
+        val config = displayConfig
+        val currentSortMode = config.sortMode
+        popup.sortRef = currentSortMode.sortRef
+        popup.sortRefAvailable = config.availableSortRefs
+        popup.allowRevert = config.allowRevertSort
         popup.revert = currentSortMode.revert
 
-        popup.sortRef = currentSortMode.sortRef
-        popup.sortRefAvailable =
-            arrayOf(SortRef.DISPLAY_NAME, SortRef.ADDED_DATE, SortRef.MODIFIED_DATE, SortRef.SIZE)
-
         popup.showFileOption = true
-        popup.useLegacyListFiles = useLegacyListFile
-        popup.showFilesImages = showFilesImages
+        popup.useLegacyListFiles = config.useLegacyListFile
+        popup.showFilesImages = config.showFilesImages
     }
 
     private fun dismissPopup(popup: ListOptionsPopup) {
-        val context = popup.contentView.context
-        Settings(context)[Keys.fileSortMode].data =
-            SortMode(popup.sortRef, popup.revert)
-        useLegacyListFile = popup.useLegacyListFiles
-        @SuppressLint("NotifyDataSetChanged")
-        if (showFilesImages != popup.showFilesImages) {
-            showFilesImages = popup.showFilesImages
-            Settings(context)[Keys.showFileImages].data = showFilesImages
+        val config = displayConfig
+        val sortMode = SortMode(popup.sortRef, popup.revert)
+        val useLegacyListFile = popup.useLegacyListFiles
+        val showFilesImages = popup.showFilesImages
+
+        val sortChanged = sortMode != config.sortMode
+        if (sortChanged) {
+            config.sortMode = sortMode
         }
-        model.refreshFiles(context)
+
+        val sourceChanged = useLegacyListFile != config.useLegacyListFile
+        if (sourceChanged) {
+            config.useLegacyListFile = useLegacyListFile
+            model.optionUseLegacyListFile = useLegacyListFile
+        }
+
+        if (showFilesImages != config.showFilesImages) {
+            config.showFilesImages = showFilesImages
+        }
+
+        if (sortChanged || sourceChanged) {
+            model.refreshFiles(popup.contentView.context)
+        }
     }
     //endregion
-
-    var useLegacyListFile: Boolean
-        get() = Settings(App.instance)[Keys.useLegacyListFilesImpl].data
-        set(value) {
-            Settings(App.instance)[Keys.useLegacyListFilesImpl].data = value
-        }
-
-    var showFilesImages: Boolean
-        get() = Settings(App.instance)[Keys.showFileImages].data
-        set(value) {
-            Settings(App.instance)[Keys.showFileImages].data = value
-        }
 
     //region MediaStore
     private inner class MediaStoreListener(context: Context) :
