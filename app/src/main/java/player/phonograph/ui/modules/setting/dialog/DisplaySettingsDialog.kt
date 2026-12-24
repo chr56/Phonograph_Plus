@@ -27,23 +27,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ScrollableTabRow
 import androidx.compose.material.Tab
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import android.content.Context
+import kotlinx.coroutines.launch
 
 class DisplaySettingsDialog : AbsSettingsDialog() {
 
@@ -76,7 +76,6 @@ class DisplaySettingsDialog : AbsSettingsDialog() {
                 }
             }
         }
-        var selected by remember { mutableStateOf(TabPage.SONG) }
 
         SettingsDialog(
             title = stringResource(R.string.pref_title_display_settings),
@@ -85,71 +84,80 @@ class DisplaySettingsDialog : AbsSettingsDialog() {
                     semantic = ActionSemantics.Confirm,
                     action = {
                         for ((page, config) in configs) {
-                            drafts[page]?.let { state -> apply(config, state) }
+                            apply(config, drafts.getValue(page))
                         }
                         dismiss()
                     },
                 )
             ),
         ) {
+            val pagerState = rememberPagerState { TabPage.entries.size }
+            val scope = rememberCoroutineScope()
+
             Column(modifier = Modifier.fillMaxWidth()) {
                 ScrollableTabRow(
-                    selectedTabIndex = selected.ordinal, edgePadding = 16.dp,
+                    selectedTabIndex = pagerState.currentPage, edgePadding = 16.dp,
                 ) {
                     for (page in TabPage.entries) {
                         Tab(
-                            selected = selected == page,
-                            onClick = { selected = page },
+                            selected = pagerState.currentPage == page.ordinal,
+                            onClick = { scope.launch { pagerState.animateScrollToPage(page.ordinal) } },
                             text = { Text(stringResource(page.titleRes)) },
                         )
                     }
                 }
 
-                key(selected) {
-                    val config = configs[selected]
-                    val state = drafts[selected]
-                    if (config != null && state != null) {
-                        ListOptionsPopupContent(
-                            state = state,
-                            visibility = visibility(config, state),
-                            operations = operations(state) { drafts[selected] = it },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 480.dp)
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 24.dp, vertical = 8.dp),
-                        )
-                    }
+                HorizontalPager(state = pagerState) { index ->
+                    val page = TabPage.entries[index]
+                    val config = configs.getValue(page)
+                    val state = drafts.getValue(page)
+                    ListOptionsPopupContent(
+                        state = state,
+                        visibility = visibility(config, state),
+                        operations = operations(state) { drafts[page] = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 480.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 24.dp, vertical = 8.dp),
+                    )
                 }
             }
         }
     }
 
-    private fun state(config: DisplayConfig): ListOptionsState =
-        ListOptionsState(
-            revert = config.sortMode.revert,
-            sortRef = config.sortMode.sortRef,
+    private fun state(config: DisplayConfig): ListOptionsState {
+        val sortMode = config.sortMode
+        val fileConfig = config as? FileDisplayConfig
+        return ListOptionsState(
+            revert = sortMode.revert,
+            sortRef = sortMode.sortRef,
             itemLayout = config.layout,
             gridSize = config.gridSize,
             colorFooter = config.colorFooter,
-            useLegacyListFiles = (config as? FileDisplayConfig)?.useLegacyListFile ?: false,
-            showFileImages = (config as? FileDisplayConfig)?.showFilesImages ?: false,
+            useLegacyListFiles = fileConfig?.useLegacyListFile ?: false,
+            showFileImages = fileConfig?.showFilesImages ?: false,
         )
+    }
 
-    private fun visibility(config: DisplayConfig, state: ListOptionsState): ListOptionsVisibility =
-        ListOptionsVisibility(
-            showSortMethod = config.availableSortRefs.isNotEmpty(),
+    private fun visibility(config: DisplayConfig, state: ListOptionsState): ListOptionsVisibility {
+        val sortRefs = config.availableSortRefs
+        val layouts = config.availableLayouts
+        val maxGridSize = config.maxGridSize
+        return ListOptionsVisibility(
+            showSortMethod = sortRefs.isNotEmpty(),
             allowRevert = config.allowRevertSort,
-            showSortRef = config.availableSortRefs.isNotEmpty(),
-            availableSortRefs = config.availableSortRefs.toList(),
-            showItemLayout = config.availableLayouts.size > 1,
-            availableLayouts = config.availableLayouts.toList(),
-            showGridSize = config.maxGridSize > 1,
-            maxGridSize = config.maxGridSize,
+            showSortRef = sortRefs.size > 1,
+            availableSortRefs = sortRefs.toList(),
+            showItemLayout = layouts.size > 1,
+            availableLayouts = layouts.toList(),
+            showGridSize = maxGridSize > 1,
+            maxGridSize = maxGridSize,
             showColorFooter = config.allowColoredFooter,
             colorFooterEnabled = state.itemLayout == ItemLayoutStyle.GRID,
             showFileOptions = config is FileDisplayConfig,
         )
+    }
 
     private fun operations(state: ListOptionsState, update: (ListOptionsState) -> Unit) = ListOptionsOperations(
         onRevertChange = { update(state.copy(revert = it)) },
