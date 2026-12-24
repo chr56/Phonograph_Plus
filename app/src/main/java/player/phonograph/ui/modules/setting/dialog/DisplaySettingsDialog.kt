@@ -79,6 +79,7 @@ class DisplaySettingsDialog : AbsSettingsDialog() {
         var selected by remember { mutableStateOf(TabPage.SONG) }
 
         SettingsDialog(
+            title = stringResource(R.string.pref_title_display_settings),
             actions = listOf(
                 ActionEntry.ToolbarEntry(
                     semantic = ActionSemantics.Confirm,

@@ -132,6 +132,7 @@
     <string name="player_controller_function_queue_mode_alternative">随机/循环</string>
     <string name="pref_title_display_gradient_scrim">显示顶部渐变灰度蒙层</string>
     <string name="pref_title_display_modes_with_queue">循环随机按钮与播放队列一同显示</string>
+    <string name="pref_title_display_settings">显示设置</string>
     <string name="pref_title_general_theme">全局主题</string>
     <string name="pref_title_player_style">主播放器外观</string>
     <string name="pref_title_navigation_bar">着色导航栏</string>
@@ -307,6 +308,7 @@
     <string name="pref_summary_broadcast_current_player_state">公开广播当前播放状态，以提供给其他应用，如 Musixmatch</string>
     <string name="pref_title_display_lyrics_time_axis">显示歌词时间轴</string>
     <string name="pref_summary_display_lyrics_time_axis">在歌词对话框中显示同步歌词时间轴</string>
+    <string name="pref_summary_display_settings">排序、布局、网格大小等主界面列表显示设置</string>
     <string name="action_add_to_black_list">加入黑名单</string>
     <string name="sort_order_song">歌曲</string>
     <string name="sort_order_duration">时长</string>

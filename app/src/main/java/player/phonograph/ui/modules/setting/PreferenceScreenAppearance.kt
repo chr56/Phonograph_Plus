@@ -16,6 +16,7 @@ import player.phonograph.ui.modules.setting.components.ColorPreference
 import player.phonograph.ui.modules.setting.components.DialogPreference
 import player.phonograph.ui.modules.setting.components.ListPreference
 import player.phonograph.ui.modules.setting.components.SettingsGroup
+import player.phonograph.ui.modules.setting.dialog.DisplaySettingsDialog
 import player.phonograph.ui.modules.setting.dialog.HomeTabConfigDialog
 import player.phonograph.ui.modules.setting.dialog.LanguageSettingDialog
 import player.phonograph.ui.modules.setting.dialog.MaterialColorPickerDialog
@@ -143,6 +144,11 @@ fun PreferenceScreenAppearance() {
                 reset = {
                     resetPreference(it, R.string.label_library_categories, Keys.homeTabConfig)
                 }
+            )
+            DialogPreference(
+                dialog = DisplaySettingsDialog::class.java,
+                titleRes = R.string.pref_title_display_settings,
+                summaryRes = R.string.pref_summary_display_settings,
             )
             BooleanPreference(
                 key = Keys.rememberLastTab,
