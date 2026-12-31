@@ -89,6 +89,7 @@
     <string name="action_move_up">Mozgatás fel</string>
     <string name="action_move_down">Mozgatás le</string>
     <string name="action_update_image">Kép frissítése</string>
+    <string name="action_view_image">Kép megtekintése</string>
     <string name="action_remove_cover">Borító eltávolítása</string>
     <string name="action_reset_artist_image">Előadó képének visszaállítása</string>
     <string name="action_set_artist_image">Előadó képének beállítása</string>
@@ -103,6 +104,7 @@
     <string name="label_song">Dal</string>
     <string name="label_songs">Dalok</string>
     <string name="label_playlists">Lejátszási listák</string>
+    <string name="label_album">Album</string>
     <string name="label_albums">Albumok</string>
     <string name="label_artist">Előadó</string>
     <string name="label_artists">Előadók</string>
@@ -120,6 +122,7 @@
     <string name="label_name">Név</string>
     <string name="label_misc">Egyebek</string>
     <string name="label_biography">Életrajz</string>
+    <string name="label_wiki">Wiki</string>
     <string name="label_music_tags">Zenei címkék</string>
     <string name="label_year">Év</string>
     <string name="label_track">Szám sorszáma</string>
@@ -149,6 +152,8 @@
     <string name="label_file_name">Fájlnév</string>
     <string name="label_file_path">Fájl útvonala</string>
     <string name="label_file_size">Méret</string>
+    <string name="label_last_modified_at">Utoljára módosítva</string>
+    <string name="label_created_at">Létrehozva</string>
     <string name="label_file_format">Formátum</string>
     <string name="label_track_length">Hossz</string>
     <string name="label_bit_rate">Bitsebesség</string>
@@ -179,6 +184,7 @@
     <string name="label_query">Lekérdezés</string>
     <string name="label_target_release_group">Kiadáscsoport</string>
     <string name="label_target_release">Kiadás</string>
+    <string name="label_target_album">Album</string>
     <string name="label_target_artist">Előadó</string>
     <string name="label_target_recording">Felvétel</string>
     <string name="label_target_track">Szám</string>
@@ -250,6 +256,9 @@
     <string name="msg_no_results">Nincs találat</string>
     <string name="msg_empty_playlist">Üres lejátszási lista</string>
     <string name="msg_empty">Üres</string>
+    <string name="msg_unknown">Ismeretlen</string>
+    <string name="msg_not_available">N/A</string>
+    <string name="msg_binary">Bináris</string>
     <string name="msg_added_title_to_playing_queue">1 cím hozzáadva a lejátszási sorhoz.</string>
     <string name="msg_added_x_titles_to_playing_queue">%1$d cím hozzáadva a lejátszási sorhoz.</string>
     <string name="msg_inserted_x_songs_into_playlist_x">%1$d szám hozzáadva a(z) %2$s lejátszási listához.</string>
@@ -266,6 +275,7 @@
     <string name="msg_notification_is_disabled">Az értesítés letiltva!</string>
     <string name="warning_can_not_retract">Ezt a műveletet nem lehet visszavonni!</string>
     <string name="warning_clear_all_preference_msg"><b>Figyelmeztetés</b>: ez visszaállítja az <b>ÖSSZES</b> alkalmazásbeállítást!\n\nEz akkor lehet nagyon hasznos, ha az alkalmazás összeomlik az indításkor.\nBiztos benne?</string>
+    <string name="warning_inappropriate_display_item_grid_size">Lehet, hogy a jelenlegi rácsméret nem optimális!</string>
     <string name="err_illegal_operation">A művelet nem felel meg a követelményeinek.</string>
     <string name="err_unstoppable_service">Nem lehet kilépni az előtérben vagy használatban lévő zenei szolgáltatásból.</string>
     <string name="err_could_not_create_playlist">Nem sikerült létrehozni a lejátszási listát.</string>
@@ -289,6 +299,8 @@
     <string name="err_permission_manage_external_storage_denied">Úgy tűnik, hogy a Phonograph nem rendelkezik „külső tárhely kezelése” engedéllyel!</string>
     <string name="notification_playing_name">Lejátszási értesítés</string>
     <string name="notification_playing_description">A lejátszási értesítés lejátszási/szüneteltetési stb. műveleteket tartalmaz.</string>
+    <string name="notification_default_name">Alapértelmezett</string>
+    <string name="notification_default_description">Alapértelmezett csatorna a nem kategorizált értesítésekhez.</string>
     <string name="notification_update_name">Frissítés</string>
     <string name="notification_update_description">Az alkalmazás értesítései frissíthetők.</string>
     <string name="notification_error_name">Hibajelentések</string>
@@ -346,6 +358,7 @@
     <string name="pref_title_app_shortcuts">Színezett alkalmazás-parancsikonok</string>
     <string name="pref_title_audio_ducking">Hangerő csökkentése fókuszvesztéskor</string>
     <string name="pref_title_auto_check_for_updates">Frissítések automatikus keresése</string>
+    <string name="pref_title_auto_skip_unplayable_files">Lejátszhatatlan fájlok automatikus kihagyása</string>
     <string name="pref_title_broadcast_current_player_state">A jelenlegi lejátszó állapotának közvetítése nyilvánosan</string>
     <string name="pref_title_check_for_updates_interval">Frissítések keresésének időköze</string>
     <string name="pref_title_classic_notification">Klasszikus értesítési felület</string>
