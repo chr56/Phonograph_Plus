@@ -34,6 +34,11 @@ fun PreferenceScreenAdvanced() {
                 summaryRes = R.string.pref_summary_always_use_media_session_to_display_cover,
             )
             BooleanPreference(
+                key = Keys.useNotificationLargeIconOnAndroid11Plus,
+                titleRes = R.string.pref_title_use_notification_large_icon_on_android_11_plus,
+                summaryRes = R.string.pref_summary_use_notification_large_icon_on_android_11_plus,
+            )
+            BooleanPreference(
                 key = Keys.useLegacyFavoritePlaylistImpl,
                 titleRes = R.string.pref_title_use_legacy_favorite_playlist_impl,
                 summaryRes = R.string.pref_summary_use_legacy_favorite_playlist_impl,
